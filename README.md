@@ -1,71 +1,25 @@
-# TomasTonoPAZ1c
-Lorem ipsum
+# SHIC app
 
-Autor: Anton Belica
+### Co treba spravit:
+- [ ] vzhlad
+- [ ] DAOs
+- [ ] testy
+- [ ] REST
+- [ ] viacere okna
+- [ ] dependencies pre postgres
 
-## header 2
-
-### header 3
-
-text
-
-**text**
-
-*text*
-
-- vajcia
-- mlieko
-- smutit ze skupina len dvaja
+### Co uz mame
+-[x] volu
+-[x] povinnost
 
 ```java
-public void test() {
-    return;
+public void test_nasej_trpezlivosti() {
+    int[] projekty = {1,2,3,4,5};
+    for (int projekt : projekty){
+        System.out.println("projekt" + i);
+    }
 }
 ```
 
-`ukazka ineho pozada`
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-**69 nice**
