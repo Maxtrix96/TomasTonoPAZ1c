@@ -9,7 +9,7 @@ import javafx.stage.Stage;
 public class ShicApp extends Application {
     @Override
     public void start(Stage stage) throws Exception {
-        var loader = new FXMLLoader(getClass().getResource("Attender.fxml"));
+        var loader = new FXMLLoader(getClass().getResource("ShicApp.fxml"));
         Parent rootPane = loader.load();
 
         var scene = new Scene(rootPane);
