@@ -13,12 +13,13 @@ public class ShicApp extends Application {
         Parent rootPane = loader.load();
 
         var scene = new Scene(rootPane);
-        stage.setTitle("Hello World!");
+        stage.setTitle("ShIC - Computer Service");
         stage.setScene(scene);
         stage.show();
     }
 
-    static void main(String[] args) {
+    public static void main(String[] args) {
         launch(args);
     }
 }
+
