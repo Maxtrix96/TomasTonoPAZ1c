@@ -3,6 +3,7 @@ package sk.upjs.ics.orders;
 import sk.upjs.ics.parts.Part;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.Set;
 
 public record Order(
@@ -10,7 +11,7 @@ public record Order(
         Long deviceId,  //BIGINT NOT NULL
         Long customerId,  //BIGINT NOT NULL
         Long technicianId, //BIGINT - moze byt NULL, lebo pri vytvoreni zakazky este nemusi mat technika
-        Set<Part> partsNeeded, // TODO(Treba toto doriesit)
+        Map<Part, Integer> partsNeeded, // TODO(Treba toto doriesit)
         Double price, // DECIMAL(10,2)
         Integer orderStatus, // INTEGER NOT NULL - ciselnik
         LocalDate dateOfCreation, // DATE NOT NULL
@@ -22,7 +23,7 @@ public record Order(
         TypeOfService typeOfService // ENUM NOT NULL
 ) {
 
-    public Order(Long id, Long deviceId, Long customerId, Long technicianId, Set<Part> partsNeeded, Double price, Integer orderStatus, LocalDate dateOfCreation, LocalDate dateOfRepair, LocalDate dateOfCompletion, LocalDate paymentDueDate, String technicianNotes, String descriptionOfProblem, TypeOfService typeOfService) {
+    public Order(Long id, Long deviceId, Long customerId, Long technicianId, Map<Part, Integer> partsNeeded, Double price, Integer orderStatus, LocalDate dateOfCreation, LocalDate dateOfRepair, LocalDate dateOfCompletion, LocalDate paymentDueDate, String technicianNotes, String descriptionOfProblem, TypeOfService typeOfService) {
         this.id = id;
         this.deviceId = deviceId;
         this.customerId = customerId;
