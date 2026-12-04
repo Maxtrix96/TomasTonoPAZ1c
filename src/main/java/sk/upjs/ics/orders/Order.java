@@ -4,14 +4,13 @@ import sk.upjs.ics.parts.Part;
 
 import java.time.LocalDate;
 import java.util.Map;
-import java.util.Set;
 
 public record Order(
         Long id, //BIGINT
         Long deviceId,  //BIGINT NOT NULL
         Long customerId,  //BIGINT NOT NULL
         Long technicianId, //BIGINT - moze byt NULL, lebo pri vytvoreni zakazky este nemusi mat technika
-        Map<Part, Integer> partsNeeded, // TODO(Treba toto doriesit)
+        Map<Part, Integer> partsNeeded,
         Double price, // DECIMAL(10,2)
         Integer orderStatus, // INTEGER NOT NULL - ciselnik
         LocalDate dateOfCreation, // DATE NOT NULL
