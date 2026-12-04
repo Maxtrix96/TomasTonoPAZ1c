@@ -1,6 +1,3 @@
-DROP DATABASE IF EXISTS postgres;
-SELECT * FROM users;
-
 CREATE TYPE "enum_role" AS ENUM (
     'CUSTOMER',
     'ADMIN',

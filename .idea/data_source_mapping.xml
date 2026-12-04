@@ -2,5 +2,6 @@
 <project version="4">
   <component name="DataSourcePerFileMappings">
     <file url="file://$PROJECT_DIR$/init.sql" value="1c4f09a4-cbaa-49d7-85b8-48e03905996b" />
+    <file url="file://$PROJECT_DIR$/nebezpecny kod.sql" value="1c4f09a4-cbaa-49d7-85b8-48e03905996b" />
   </component>
 </project>
