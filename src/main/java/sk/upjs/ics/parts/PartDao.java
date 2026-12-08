@@ -2,31 +2,28 @@ package sk.upjs.ics.parts;
 
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.NotFoundException;
-import sk.upjs.ics.parts.Part;
 
 import java.util.List;
 
 public interface PartDao {
 
-    Part create(Part part) throws NotFoundException;
+    Part create(Part part) throws BadRequestException;
 
     Part update(Part part) throws BadRequestException, NotFoundException;
 
     Part findById(Long id) throws NotFoundException;
 
-    Part findByType(Integer typeOfPart) throws BadRequestException, NotFoundException;
+    List<Part> findByType(Part.PartType typeOfPart);
 
-    List<Part> findByName(Long id) throws NotFoundException;
+    List<Part> findByName(String name);
 
     Part findByProductNumber(String productNumber) throws NotFoundException;
 
-    List<Part> findByBrand(String brand) throws NotFoundException;
+    List<Part> findByBrand(String brand);
 
+    void updateAmountInStock(Long id, Integer amountInStock) throws BadRequestException, NotFoundException;
 
-    void updateAmountInStock(Long id, Integer amount_in_stock) throws NotFoundException;
-
-    void updatePriceInStock(Long id, Double price) throws NotFoundException;
+    void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException;
 
     List<Part> findAll();
-
 }

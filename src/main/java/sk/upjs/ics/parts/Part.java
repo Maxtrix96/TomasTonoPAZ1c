@@ -1,21 +1,51 @@
 package sk.upjs.ics.parts;
 
+import lombok.With;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+@With
 public record Part(
-        Long id, // BIGINT NOT NULL PK
-        Integer typeOfPart,     // INTEGER NOT NULL toto bude ciselnik
-        Double price, // DECIMAL(10,2)
-        String partName,   //
-        String part_product_number, // TEXT NOT NULL
-        String partBrand, // TEXT NOT NULL
-        Integer amount_in_stock // INTEGER NOT NULL
+        Long id,
+        PartType typeOfPart,
+        Double price,
+        String partName,
+        String partProductNumber,
+        String partBrand,
+        Integer amountInStock
 ) {
-    public Part(Long id, Integer typeOfPart, Double price, String partName, String part_product_number, String partBrand, Integer amount_in_stock) {
-        this.id = id;
-        this.typeOfPart = typeOfPart;
-        this.price = price;
-        this.partName = partName;
-        this.part_product_number = part_product_number;
-        this.partBrand = partBrand;
-        this.amount_in_stock = amount_in_stock;
+    public enum PartType {
+        DISPLAY,
+        BATTERY,
+        MOTHERBOARD,
+        STORAGE,
+        RAM,
+        COOLING,
+        CONNECTOR,
+        OTHER
+    }
+
+    public static Part fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        BigDecimal priceDecimal = rs.getBigDecimal(prefix + "price");
+        Double price = priceDecimal == null ? null : priceDecimal.doubleValue();
+
+        int stock = rs.getInt(prefix + "amount_in_stock");
+        Integer amountInStock = rs.wasNull() ? 0 : stock;
+
+        return new Part(
+                id,
+                PartType.valueOf(rs.getString(prefix + "type")),
+                price,
+                rs.getString(prefix + "part_name"),
+                rs.getString(prefix + "part_product_number"),
+                rs.getString(prefix + "part_brand"),
+                amountInStock
+        );
     }
 }

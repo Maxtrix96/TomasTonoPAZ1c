@@ -7,15 +7,17 @@ import java.util.List;
 
 public interface UserDao {
 
-    User create(User user) throws NotFoundException;
+    User create(User user) throws BadRequestException, NotFoundException;
 
     User update(User user) throws BadRequestException, NotFoundException;
 
     User findById(Long id) throws NotFoundException;
 
-    List<User> findByLastName(Long id) throws NotFoundException;
+    List<User> findByLastName(String lastName);
 
-    List<User> findByFullName(Long id) throws NotFoundException;
+    List<User> findByFullName(String firstName, String lastName);
+
+    List<User> findByRole(User.Role role);
 
     User findByEmail(String email) throws NotFoundException;
 
