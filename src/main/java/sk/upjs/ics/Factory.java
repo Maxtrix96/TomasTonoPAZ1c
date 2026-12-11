@@ -8,15 +8,19 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import sk.upjs.ics.devices.DeviceDao;
 import sk.upjs.ics.devices.MemoryDeviceDao;
 import sk.upjs.ics.devices.PostgresDeviceDao;
+import sk.upjs.ics.orders.DefaultOrderService;
 import sk.upjs.ics.orders.MemoryOrderDao;
 import sk.upjs.ics.orders.OrderDao;
+import sk.upjs.ics.orders.OrderService;
 import sk.upjs.ics.orders.PostgresOrderDao;
 import sk.upjs.ics.parts.MemoryPartDao;
 import sk.upjs.ics.parts.PartDao;
 import sk.upjs.ics.parts.PostgresPartDao;
+import sk.upjs.ics.users.DefaultUserService;
 import sk.upjs.ics.users.MemoryUserDao;
 import sk.upjs.ics.users.PostgresUserDao;
 import sk.upjs.ics.users.UserDao;
+import sk.upjs.ics.users.UserService;
 
 import java.util.Objects;
 
@@ -41,6 +45,9 @@ public enum Factory {
     private PartDao partDao;
     private OrderDao orderDao;
 
+    private UserService userService;
+    private OrderService orderService;
+
     public synchronized void setDaoType(DaoType daoType) {
         this.daoType = Objects.requireNonNull(daoType);
         resetDaos();
@@ -56,6 +63,8 @@ public enum Factory {
         this.deviceDao = null;
         this.partDao = null;
         this.orderDao = null;
+        this.userService = null;
+        this.orderService = null;
     }
 
     public synchronized JdbcOperations getJdbcOperations() {
@@ -113,6 +122,25 @@ public enum Factory {
             };
         }
         return orderDao;
+    }
+
+    public synchronized UserService getUserService() {
+        if (userService == null) {
+            userService = new DefaultUserService(getUserDao());
+        }
+        return userService;
+    }
+
+    public synchronized OrderService getOrderService() {
+        if (orderService == null) {
+            orderService = new DefaultOrderService(
+                    getOrderDao(),
+                    getDeviceDao(),
+                    getUserDao(),
+                    getPartDao()
+            );
+        }
+        return orderService;
     }
 
     public synchronized void closeDataSource() {

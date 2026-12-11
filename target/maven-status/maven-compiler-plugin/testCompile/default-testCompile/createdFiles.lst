@@ -1,0 +1,15 @@
+sk\upjs\ics\users\MemoryUserDaoTest.class
+sk\upjs\ics\users\UserDaoTest.class
+sk\upjs\ics\devices\MemoryDeviceDaoTest.class
+sk\upjs\ics\devices\PostgresDeviceDaoTest.class
+sk\upjs\ics\users\PostgresUserDaoTest.class
+sk\upjs\ics\orders\PostgresOrderDaoTest.class
+sk\upjs\ics\parts\PostgresPartDaoTest.class
+sk\upjs\ics\devices\DeviceDaoTest.class
+sk\upjs\ics\orders\MemoryOrderDaoTest.class
+sk\upjs\ics\parts\MemoryPartDaoTest.class
+sk\upjs\ics\TestFactory.class
+sk\upjs\ics\users\UserServiceTest.class
+sk\upjs\ics\parts\PartDaoTest.class
+sk\upjs\ics\orders\OrderDaoTest.class
+sk\upjs\ics\orders\OrderServiceTest.class

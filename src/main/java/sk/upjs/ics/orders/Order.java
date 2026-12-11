@@ -11,6 +11,11 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Servisna zakazka pre konkretne zariadenie a zakaznika.
+ * technicianId, price a volitelne datumy mozu byt null.
+ * partsNeeded drzi mapu potrebnych suciastok a ich poctu (tabulka parts_needed).
+ */
 @With
 public record Order(
         Long id,
@@ -30,6 +35,7 @@ public record Order(
         String trackingCode
 ) {
     public Order {
+        // vzdy pracujeme s vlastnou LinkedHashMap, aby partsNeeded nebolo null
         partsNeeded = partsNeeded == null ? new LinkedHashMap<>() : new LinkedHashMap<>(partsNeeded);
     }
 
@@ -49,6 +55,10 @@ public record Order(
         HARDWARE_AND_SOFTWARE
     }
 
+    /**
+     * Nacitanie zakladnych stlpcov zakazky z ResultSetu (bez parts_needed).
+     * Suciastky sa doplnaju v ResultSetExtractor v PostgresOrderDao.
+     */
     public static Order fromResultSet(ResultSet rs, String prefix) throws SQLException {
         long id = rs.getLong(prefix + "id");
         if (rs.wasNull()) {

@@ -11,9 +11,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * In-memory implementacia OrderDao pre rychle testy bez databazy.
+ */
 public class MemoryOrderDao implements OrderDao {
 
     private final Map<Long, Order> orders = new LinkedHashMap<>();
+    // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
     private final AtomicLong nextId = new AtomicLong(1);
 
     @Override
@@ -101,6 +105,13 @@ public class MemoryOrderDao implements OrderDao {
     }
 
     @Override
+    public List<Order> findUnassigned() {
+        return orders.values().stream()
+                .filter(o -> o.technicianId() == null)
+                .toList();
+    }
+
+    @Override
     public List<Order> findByStatus(Order.OrderStatus status) {
         if (status == null) {
             return List.of();
@@ -108,6 +119,12 @@ public class MemoryOrderDao implements OrderDao {
         return orders.values().stream()
                 .filter(o -> o.orderStatus() == status)
                 .toList();
+    }
+
+    @Override
+    public void assignTechnician(Long orderId, Long technicianId) throws BadRequestException, NotFoundException {
+        var existing = findById(orderId);
+        orders.put(orderId, existing.withTechnicianId(technicianId));
     }
 
     @Override

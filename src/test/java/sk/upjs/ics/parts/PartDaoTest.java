@@ -7,6 +7,9 @@ import sk.upjs.ics.TestFactory;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Spolocne testy pre MemoryPartDao aj PostgresPartDao.
+ */
 public abstract class PartDaoTest {
 
     protected PartDao partDao;
@@ -14,9 +17,21 @@ public abstract class PartDaoTest {
     @Test
     void createUpdateStockPriceAndQueriesCoverLifecycle() throws BadRequestException, NotFoundException {
         var unique = TestFactory.uniqueSuffix();
+
+        // nacitame ciselnik part_types a pridame novu kategoriu
+        var types = partDao.findAllPartTypes();
+        assertFalse(types.isEmpty(), "part_types by nemali byt prazdne");
+        Long existingTypeId = types.keySet().iterator().next();
+
+        Long customTypeId = partDao.createPartType("Speaker_" + unique);
+        assertNotNull(customTypeId);
+        assertEquals("Speaker_" + unique, partDao.findAllPartTypes().get(customTypeId));
+        assertThrows(BadRequestException.class, () -> partDao.createPartType("Speaker_" + unique));
+        assertThrows(BadRequestException.class, () -> partDao.createPartType(" "));
+
         var created = partDao.create(new Part(
                 null,
-                Part.PartType.DISPLAY,
+                existingTypeId,
                 149.99,
                 "OLED Screen_" + unique,
                 "PN-DISP-" + unique,
@@ -28,30 +43,37 @@ public abstract class PartDaoTest {
         assertEquals(created, partDao.findById(created.id()));
         assertEquals(created, partDao.findByProductNumber("PN-DISP-" + unique));
 
-        var nullablePrice = partDao.create(new Part(
+        // price aj partName mozu byt null
+        var nullableFields = partDao.create(new Part(
                 null,
-                Part.PartType.OTHER,
+                customTypeId,
                 null,
-                "Thermal Paste_" + unique,
-                "PN-PASTE-" + unique,
+                null,
+                "PN-NULL-" + unique,
                 "Arctic_" + unique,
                 25
         ));
-        assertNull(nullablePrice.price());
-        assertEquals(nullablePrice, partDao.findById(nullablePrice.id()));
+        assertNull(nullableFields.price());
+        assertNull(nullableFields.partName());
+        assertEquals(nullableFields, partDao.findById(nullableFields.id()));
 
         assertThrows(BadRequestException.class, () -> partDao.create(null));
         assertThrows(BadRequestException.class, () -> partDao.create(created));
         assertThrows(BadRequestException.class, () -> partDao.create(
-                new Part(null, Part.PartType.RAM, 50.0, "Dup", "PN-DISP-" + unique, "Kingston", 5)));
+                new Part(null, existingTypeId, 50.0, "Dup", "PN-DISP-" + unique, "Kingston", 5)));
         assertThrows(BadRequestException.class, () -> partDao.create(
-                new Part(null, Part.PartType.RAM, 50.0, "Neg", "PN-NEG-" + unique, "Kingston", -1)));
+                new Part(null, existingTypeId, 50.0, "Neg", "PN-NEG-" + unique, "Kingston", -1)));
+        assertThrows(BadRequestException.class, () -> partDao.create(
+                new Part(null, 99_999_999L, 50.0, "BadType", "PN-BAD-" + unique, "Kingston", 1)));
 
-        assertTrue(partDao.findByType(Part.PartType.DISPLAY).contains(created));
+        assertTrue(partDao.findByType(existingTypeId).contains(created));
+        assertTrue(partDao.findByType(customTypeId).contains(nullableFields));
         assertTrue(partDao.findByName("OLED Screen_" + unique).contains(created));
         assertTrue(partDao.findByBrand("Samsung_" + unique).contains(created));
 
-        var updated = created.withPartName("AMOLED Screen_" + unique).withPrice(159.50);
+        var updated = created.withPartName("AMOLED Screen_" + unique)
+                .withPrice(159.50)
+                .withTypeOfPart(customTypeId);
         assertEquals(updated, partDao.update(updated));
         assertEquals(updated, partDao.findById(created.id()));
 
@@ -66,5 +88,6 @@ public abstract class PartDaoTest {
         assertThrows(NotFoundException.class, () -> partDao.updateAmountInStock(99_999_999L, 3));
         assertThrows(NotFoundException.class, () -> partDao.findByProductNumber("PN-MISSING-" + unique));
         assertThrows(UnsupportedOperationException.class, () -> partDao.findAll().clear());
+        assertThrows(UnsupportedOperationException.class, () -> partDao.findAllPartTypes().clear());
     }
 }

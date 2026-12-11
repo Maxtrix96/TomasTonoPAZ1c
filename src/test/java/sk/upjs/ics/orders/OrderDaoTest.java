@@ -28,26 +28,29 @@ public abstract class OrderDaoTest {
     void createUpdatePartsNeededAndMutatorsCoverFullLifecycle() throws BadRequestException, NotFoundException {
         var unique = TestFactory.uniqueSuffix();
 
+        Long countryId = userDao.findAllCountries().keySet().iterator().next();
         var customer = userDao.create(new User(
                 null, "$2a$10$hash1234567890123456789012345678901234567890123456",
                 "Peter", "Zakaznik", User.Role.CUSTOMER, true,
                 "cust." + unique + "@upjs.sk", null,
-                "Hlavna", "04001", "10", "Kosice", "SK"
+                "Hlavna", "04001", "10", "Kosice", countryId
         ));
         var technician = userDao.create(new User(
                 null, "$2a$10$hash1234567890123456789012345678901234567890123456",
                 "Tomas", "Technik", User.Role.TECHNICIAN, true,
                 "tech." + unique + "@upjs.sk", "+421905123456",
-                "Trieda SNP", "04011", "22", "Kosice", "SK"
+                "Trieda SNP", "04011", "22", "Kosice", countryId
         ));
+        Long deviceTypeId = deviceDao.findAllDeviceTypes().keySet().iterator().next();
         var device = deviceDao.create(new Device(
-                null, Device.DeviceType.LAPTOP, "Dell", "XPS 13", "DELL-" + unique
+                null, deviceTypeId, "Dell", "XPS 13", "DELL-" + unique
         ));
+        Long partTypeId = partDao.findAllPartTypes().keySet().iterator().next();
         var part1 = partDao.create(new Part(
-                null, Part.PartType.BATTERY, 65.00, "XPS Battery " + unique, "BAT-" + unique, "Dell", 8
+                null, partTypeId, 65.00, "XPS Battery " + unique, "BAT-" + unique, "Dell", 8
         ));
         var part2 = partDao.create(new Part(
-                null, Part.PartType.STORAGE, 89.00, "NVMe 1TB " + unique, "SSD-" + unique, "Samsung", 5
+                null, partTypeId, 89.00, "NVMe 1TB " + unique, "SSD-" + unique, "Samsung", 5
         ));
 
         var initialParts = new LinkedHashMap<Part, Integer>();
@@ -78,12 +81,18 @@ public abstract class OrderDaoTest {
         assertEquals(created, orderDao.findById(created.id()));
         assertEquals(created, orderDao.findByTrackingCode("SHIC-" + unique));
         assertEquals(created, orderDao.findByTrackingCode(("shic-" + unique)));
+        assertTrue(orderDao.findUnassigned().contains(created));
 
         assertThrows(BadRequestException.class, () -> orderDao.create(null));
         assertThrows(BadRequestException.class, () -> orderDao.create(created));
         assertThrows(BadRequestException.class, () -> orderDao.create(created.withId(null)));
 
-        var assigned = created.withTechnicianId(technician.id())
+        // priradenie technika cez assignTechnician a kontrola findUnassigned
+        orderDao.assignTechnician(created.id(), technician.id());
+        assertEquals(technician.id(), orderDao.findById(created.id()).technicianId());
+        assertFalse(orderDao.findUnassigned().contains(orderDao.findById(created.id())));
+
+        var assigned = orderDao.findById(created.id())
                 .withOrderStatus(Order.OrderStatus.IN_PROGRESS);
         assertEquals(assigned, orderDao.update(assigned));
 

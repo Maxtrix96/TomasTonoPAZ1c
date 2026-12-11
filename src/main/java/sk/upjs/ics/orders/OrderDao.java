@@ -8,6 +8,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * DAO rozhranie pre pracu so zakazkami a ich vazbou parts_needed.
+ */
 public interface OrderDao {
 
     Order create(Order order) throws BadRequestException;
@@ -24,7 +27,17 @@ public interface OrderDao {
 
     List<Order> findByTechnicianId(Long technicianId);
 
+    /**
+     * Vrati zakazky, ktore este nemaju priradeneho technika (technician_id IS NULL).
+     */
+    List<Order> findUnassigned();
+
     List<Order> findByStatus(Order.OrderStatus status);
+
+    /**
+     * Priradi (alebo odoberie pri null) technika k danej zakazke.
+     */
+    void assignTechnician(Long orderId, Long technicianId) throws BadRequestException, NotFoundException;
 
     Map<Part, Integer> getPartsNeeded(Long orderId) throws NotFoundException;
 

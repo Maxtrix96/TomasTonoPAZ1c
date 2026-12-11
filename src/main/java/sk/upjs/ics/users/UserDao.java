@@ -4,7 +4,11 @@ import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.NotFoundException;
 
 import java.util.List;
+import java.util.Map;
 
+/**
+ * DAO rozhranie pre pracu s pouzivatelmi a ciselnikom countries.
+ */
 public interface UserDao {
 
     User create(User user) throws BadRequestException, NotFoundException;
@@ -26,4 +30,14 @@ public interface UserDao {
     void deactivate(Long id);
 
     User reactivate(Long id) throws NotFoundException;
+
+    /**
+     * Vrati mapu vsetkych krajin (id -> nazov) z ciselnika countries zoradenu abecedne.
+     */
+    Map<Long, String> findAllCountries();
+
+    /**
+     * Prida novu krajinu do ciselnika countries a vrati jej nove id.
+     */
+    Long createCountry(String name) throws BadRequestException;
 }

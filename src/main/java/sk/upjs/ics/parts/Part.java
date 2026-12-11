@@ -6,27 +6,25 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+/**
+ * Suciastka na sklade servisu.
+ * typeOfPart je id z ciselnikovej tabulky part_types.
+ * price a partName mozu byt null.
+ */
 @With
 public record Part(
         Long id,
-        PartType typeOfPart,
+        Long typeOfPart,
         Double price,
         String partName,
         String partProductNumber,
         String partBrand,
         Integer amountInStock
 ) {
-    public enum PartType {
-        DISPLAY,
-        BATTERY,
-        MOTHERBOARD,
-        STORAGE,
-        RAM,
-        COOLING,
-        CONNECTOR,
-        OTHER
-    }
-
+    /**
+     * Nacitanie suciastky z riadku ResultSetu.
+     * Prefix sa pouziva pri JOIN dotazoch (napr. "p_" v PostgresOrderDao).
+     */
     public static Part fromResultSet(ResultSet rs, String prefix) throws SQLException {
         long id = rs.getLong(prefix + "id");
         if (rs.wasNull()) {
@@ -40,7 +38,7 @@ public record Part(
 
         return new Part(
                 id,
-                PartType.valueOf(rs.getString(prefix + "type")),
+                rs.getLong(prefix + "type"),
                 price,
                 rs.getString(prefix + "part_name"),
                 rs.getString(prefix + "part_product_number"),

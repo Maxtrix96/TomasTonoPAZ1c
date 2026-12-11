@@ -4,7 +4,11 @@ import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.NotFoundException;
 
 import java.util.List;
+import java.util.Map;
 
+/**
+ * DAO rozhranie pre pracu so suciastkami a ciselnikom part_types.
+ */
 public interface PartDao {
 
     Part create(Part part) throws BadRequestException;
@@ -13,7 +17,7 @@ public interface PartDao {
 
     Part findById(Long id) throws NotFoundException;
 
-    List<Part> findByType(Part.PartType typeOfPart);
+    List<Part> findByType(Long typeOfPart);
 
     List<Part> findByName(String name);
 
@@ -26,4 +30,14 @@ public interface PartDao {
     void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException;
 
     List<Part> findAll();
+
+    /**
+     * Vrati mapu vsetkych typov suciastok (id -> nazov) z ciselnika part_types.
+     */
+    Map<Long, String> findAllPartTypes();
+
+    /**
+     * Prida novy typ suciastky do ciselnika part_types a vrati jeho nove id.
+     */
+    Long createPartType(String name) throws BadRequestException;
 }

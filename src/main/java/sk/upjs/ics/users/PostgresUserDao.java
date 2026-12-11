@@ -10,8 +10,13 @@ import sk.upjs.ics.NotFoundException;
 
 import java.sql.Types;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+/**
+ * PostgreSQL implementacia UserDao pomocou Spring JdbcOperations.
+ */
 public class PostgresUserDao implements UserDao {
 
     private static final String BASE_SELECT = """
@@ -31,33 +36,30 @@ public class PostgresUserDao implements UserDao {
     public User create(User user) throws BadRequestException, NotFoundException {
         MemoryUserDao.validateForCreate(user);
 
+        // ?::enum_role pretypuje String z Javy na PostgreSQL ENUM typ enum_role
         var query = """
                 INSERT INTO users
                     (password_hash, first_name, last_name, role, active,
                      email, phone, street, postal_code, house_number, city, country)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?::enum_role, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
         var keyHolder = new GeneratedKeyHolder();
         try {
             jdbcOperations.update(conn -> {
                 var ps = conn.prepareStatement(query, new String[]{"id"});
-                ps.setString(1, user.passwordHash());
+                setNullableString(ps, 1, user.passwordHash());
                 ps.setString(2, user.firstName());
                 ps.setString(3, user.lastName());
                 ps.setString(4, user.role().name());
                 ps.setBoolean(5, user.active());
-                ps.setString(6, user.email());
-                if (user.phone() == null) {
-                    ps.setNull(7, Types.VARCHAR);
-                } else {
-                    ps.setString(7, user.phone());
-                }
+                setNullableString(ps, 6, user.email());
+                setNullableString(ps, 7, user.phone());
                 ps.setString(8, user.street());
                 ps.setString(9, user.postalCode());
                 ps.setString(10, user.houseNumber());
                 ps.setString(11, user.city());
-                ps.setString(12, user.country());
+                ps.setLong(12, user.country());
                 return ps;
             }, keyHolder);
         } catch (DataIntegrityViolationException e) {
@@ -86,7 +88,7 @@ public class PostgresUserDao implements UserDao {
 
         var query = """
                 UPDATE users
-                SET password_hash = ?, first_name = ?, last_name = ?, role = ?, active = ?,
+                SET password_hash = ?, first_name = ?, last_name = ?, role = ?::enum_role, active = ?,
                     email = ?, phone = ?, street = ?, postal_code = ?, house_number = ?,
                     city = ?, country = ?
                 WHERE id = ?
@@ -151,7 +153,7 @@ public class PostgresUserDao implements UserDao {
         if (role == null) {
             return List.of();
         }
-        var query = BASE_SELECT + " WHERE role = ? ORDER BY id";
+        var query = BASE_SELECT + " WHERE role = ?::enum_role ORDER BY id";
         return Collections.unmodifiableList(jdbcOperations.query(query, rowMapper, role.name()));
     }
 
@@ -160,7 +162,7 @@ public class PostgresUserDao implements UserDao {
         if (email == null) {
             throw new NotFoundException("User with email null not found");
         }
-        var query = BASE_SELECT + " WHERE LOWER(email) = LOWER(?)";
+        var query = BASE_SELECT + " WHERE email IS NOT NULL AND LOWER(email) = LOWER(?)";
         try {
             return jdbcOperations.queryForObject(query, rowMapper, email);
         } catch (IncorrectResultSizeDataAccessException e) {
@@ -188,5 +190,44 @@ public class PostgresUserDao implements UserDao {
         }
         jdbcOperations.update("UPDATE users SET active = TRUE WHERE id = ?", id);
         return findById(id);
+    }
+
+    @Override
+    public Map<Long, String> findAllCountries() {
+        var query = "SELECT id, name FROM countries ORDER BY name";
+        Map<Long, String> result = new LinkedHashMap<>();
+        jdbcOperations.query(query, rs -> {
+            result.put(rs.getLong("id"), rs.getString("name"));
+        });
+        return Collections.unmodifiableMap(result);
+    }
+
+    @Override
+    public Long createCountry(String name) throws BadRequestException {
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("Country name cannot be empty");
+        }
+        String trimmed = name.trim();
+        var query = "INSERT INTO countries (name) VALUES (?)";
+        var keyHolder = new GeneratedKeyHolder();
+        try {
+            jdbcOperations.update(conn -> {
+                var ps = conn.prepareStatement(query, new String[]{"id"});
+                ps.setString(1, trimmed);
+                return ps;
+            }, keyHolder);
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException("Cannot create country: " + e.getMostSpecificCause().getMessage());
+        }
+        return keyHolder.getKey().longValue();
+    }
+
+    private static void setNullableString(java.sql.PreparedStatement ps, int index, String value)
+            throws java.sql.SQLException {
+        if (value == null) {
+            ps.setNull(index, Types.VARCHAR);
+        } else {
+            ps.setString(index, value);
+        }
     }
 }

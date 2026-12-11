@@ -19,6 +19,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * PostgreSQL implementacia OrderDao pomocou Spring JdbcOperations.
+ * Pri nacitani pouziva LEFT JOIN na parts_needed a parts (rovnaky vzor ako MysqlAttendanceDao v attender).
+ */
 public class PostgresOrderDao implements OrderDao {
 
     private static final String BASE_SELECT = """
@@ -52,6 +56,10 @@ public class PostgresOrderDao implements OrderDao {
 
     private final JdbcOperations jdbcOperations;
 
+    /**
+     * Jedna zakazka moze mat viac suciastok, takze JOIN vrati viac riadkov pre to iste order.id.
+     * LinkedHashMap spaja riadky podla order.id a zachovava poradie z ORDER BY.
+     */
     private final ResultSetExtractor<List<Order>> resultSetExtractor = rs -> {
         var orderCache = new LinkedHashMap<Long, Order>();
         while (rs.next()) {
@@ -77,12 +85,13 @@ public class PostgresOrderDao implements OrderDao {
     public Order create(Order order) throws BadRequestException {
         MemoryOrderDao.validateForCreate(order);
 
+        // ?::enum_order_status a ?::enum_type_of_service pretypuju String z Javy na PostgreSQL ENUM
         var query = """
                 INSERT INTO orders (
                     device_id, customer_id, technician_id, price, order_status,
                     date_of_creation, date_of_repair, date_of_completion, payment_due_date,
                     technician_notes, description_of_problem, type_of_service, tracking_code
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?::enum_order_status, ?, ?, ?, ?, ?, ?, ?::enum_type_of_service, ?)
                 """;
         var keyHolder = new GeneratedKeyHolder();
         try {
@@ -119,9 +128,9 @@ public class PostgresOrderDao implements OrderDao {
         var query = """
                 UPDATE orders
                 SET device_id = ?, customer_id = ?, technician_id = ?, price = ?,
-                    order_status = ?, date_of_creation = ?, date_of_repair = ?,
+                    order_status = ?::enum_order_status, date_of_creation = ?, date_of_repair = ?,
                     date_of_completion = ?, payment_due_date = ?, technician_notes = ?,
-                    description_of_problem = ?, type_of_service = ?, tracking_code = ?
+                    description_of_problem = ?, type_of_service = ?::enum_type_of_service, tracking_code = ?
                 WHERE id = ?
                 """;
         try {
@@ -135,6 +144,7 @@ public class PostgresOrderDao implements OrderDao {
             throw new BadRequestException("Cannot update order: " + e.getMostSpecificCause().getMessage());
         }
 
+        // prepsanie vazobnej tabulky parts_needed pre danu zakazku
         jdbcOperations.update("DELETE FROM parts_needed WHERE order_id = ?", order.id());
         insertPartsNeeded(order.id(), order.partsNeeded());
 
@@ -194,11 +204,30 @@ public class PostgresOrderDao implements OrderDao {
     }
 
     @Override
+    public List<Order> findUnassigned() {
+        var result = jdbcOperations.query(
+                BASE_SELECT + " WHERE o.technician_id IS NULL ORDER BY o.id, p.id",
+                resultSetExtractor
+        );
+        return result == null ? List.of() : Collections.unmodifiableList(result);
+    }
+
+    @Override
     public List<Order> findByStatus(Order.OrderStatus status) {
         if (status == null) {
             return List.of();
         }
-        return queryOrderList(" WHERE o.order_status = ? ORDER BY o.id, p.id", status.name());
+        return queryOrderList(" WHERE o.order_status = ?::enum_order_status ORDER BY o.id, p.id", status.name());
+    }
+
+    @Override
+    public void assignTechnician(Long orderId, Long technicianId) throws BadRequestException, NotFoundException {
+        findById(orderId);
+        try {
+            jdbcOperations.update("UPDATE orders SET technician_id = ? WHERE id = ?", technicianId, orderId);
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException("Cannot assign technician: " + e.getMostSpecificCause().getMessage());
+        }
     }
 
     @Override
@@ -235,7 +264,11 @@ public class PostgresOrderDao implements OrderDao {
             throw new BadRequestException("Order status cannot be null");
         }
         findById(orderId);
-        jdbcOperations.update("UPDATE orders SET order_status = ? WHERE id = ?", orderStatus.name(), orderId);
+        jdbcOperations.update(
+                "UPDATE orders SET order_status = ?::enum_order_status WHERE id = ?",
+                orderStatus.name(),
+                orderId
+        );
     }
 
     @Override

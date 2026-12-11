@@ -5,6 +5,11 @@ import lombok.With;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+/**
+ * Pouzivatel systemu (zakaznik, technik, agent alebo admin).
+ * country je id z ciselnikovej tabulky countries.
+ * passwordHash, email a phone mozu byt null (napr. walk-in zakaznik vytvoreny na pobocke).
+ */
 @With
 public record User(
         Long id,
@@ -19,11 +24,11 @@ public record User(
         String postalCode,
         String houseNumber,
         String city,
-        String country
+        Long country
 ) {
     public User(Long id, String passwordHash, String firstName, String lastName, Role role,
                 String email, String phone, String street, String postalCode,
-                String houseNumber, String city, String country) {
+                String houseNumber, String city, Long country) {
         this(id, passwordHash, firstName, lastName, role, true, email, phone,
                 street, postalCode, houseNumber, city, country);
     }
@@ -39,6 +44,10 @@ public record User(
         return firstName + " " + lastName;
     }
 
+    /**
+     * Nacitanie pouzivatela z riadku ResultSetu.
+     * Prefix sa pouziva pri JOIN dotazoch (inak staci "").
+     */
     public static User fromResultSet(ResultSet rs, String prefix) throws SQLException {
         long id = rs.getLong(prefix + "id");
         if (rs.wasNull()) {
@@ -57,7 +66,7 @@ public record User(
                 rs.getString(prefix + "postal_code"),
                 rs.getString(prefix + "house_number"),
                 rs.getString(prefix + "city"),
-                rs.getString(prefix + "country")
+                rs.getLong(prefix + "country")
         );
     }
 }

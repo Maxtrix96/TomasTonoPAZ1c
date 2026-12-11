@@ -9,14 +9,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * In-memory implementacia PartDao pre rychle testy bez databazy.
+ */
 public class MemoryPartDao implements PartDao {
 
     private final Map<Long, Part> parts = new LinkedHashMap<>();
+    private final Map<Long, String> partTypes = new LinkedHashMap<>();
+    // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
     private final AtomicLong nextId = new AtomicLong(1);
+    private final AtomicLong nextTypeId = new AtomicLong(1);
+
+    public MemoryPartDao() {
+        // rovnake zakladne typy ako v init.sql
+        for (String name : List.of("Display", "Battery", "Motherboard", "Storage", "RAM", "Cooling", "Connector", "Other")) {
+            partTypes.put(nextTypeId.getAndIncrement(), name);
+        }
+    }
 
     @Override
     public Part create(Part part) throws BadRequestException {
         validateForCreate(part);
+        if (!partTypes.containsKey(part.typeOfPart())) {
+            throw new BadRequestException("Part type with id " + part.typeOfPart() + " does not exist");
+        }
         boolean productExists = parts.values().stream()
                 .anyMatch(p -> p.partProductNumber().equalsIgnoreCase(part.partProductNumber()));
         if (productExists) {
@@ -38,6 +54,9 @@ public class MemoryPartDao implements PartDao {
         }
         findById(part.id());
         validateRequiredFields(part);
+        if (!partTypes.containsKey(part.typeOfPart())) {
+            throw new BadRequestException("Part type with id " + part.typeOfPart() + " does not exist");
+        }
         boolean productTaken = parts.values().stream()
                 .anyMatch(p -> !p.id().equals(part.id())
                         && p.partProductNumber().equalsIgnoreCase(part.partProductNumber()));
@@ -57,12 +76,12 @@ public class MemoryPartDao implements PartDao {
     }
 
     @Override
-    public List<Part> findByType(Part.PartType typeOfPart) {
+    public List<Part> findByType(Long typeOfPart) {
         if (typeOfPart == null) {
             return List.of();
         }
         return parts.values().stream()
-                .filter(p -> p.typeOfPart() == typeOfPart)
+                .filter(p -> typeOfPart.equals(p.typeOfPart()))
                 .toList();
     }
 
@@ -73,7 +92,7 @@ public class MemoryPartDao implements PartDao {
         }
         var lower = name.toLowerCase();
         return parts.values().stream()
-                .filter(p -> p.partName().toLowerCase().contains(lower))
+                .filter(p -> p.partName() != null && p.partName().toLowerCase().contains(lower))
                 .toList();
     }
 
@@ -121,6 +140,27 @@ public class MemoryPartDao implements PartDao {
         return Collections.unmodifiableList(parts.values().stream().toList());
     }
 
+    @Override
+    public Map<Long, String> findAllPartTypes() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(partTypes));
+    }
+
+    @Override
+    public Long createPartType(String name) throws BadRequestException {
+        if (isBlank(name)) {
+            throw new BadRequestException("Part type name cannot be empty");
+        }
+        String trimmed = name.trim();
+        boolean exists = partTypes.values().stream()
+                .anyMatch(existing -> existing.equalsIgnoreCase(trimmed));
+        if (exists) {
+            throw new BadRequestException("Part type '" + trimmed + "' already exists");
+        }
+        long id = nextTypeId.getAndIncrement();
+        partTypes.put(id, trimmed);
+        return id;
+    }
+
     static void validateForCreate(Part part) throws BadRequestException {
         if (part == null) {
             throw new BadRequestException("Part cannot be null");
@@ -132,8 +172,8 @@ public class MemoryPartDao implements PartDao {
     }
 
     static void validateRequiredFields(Part part) throws BadRequestException {
+        // partName a price su v DB nepovinne, ostatne polia musia byt vyplnene
         if (part.typeOfPart() == null
-                || isBlank(part.partName())
                 || isBlank(part.partProductNumber())
                 || isBlank(part.partBrand())
                 || part.amountInStock() == null

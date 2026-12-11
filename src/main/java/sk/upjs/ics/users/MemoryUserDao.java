@@ -9,18 +9,44 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * In-memory implementacia UserDao pre rychle testy bez databazy.
+ */
 public class MemoryUserDao implements UserDao {
 
+    private static final List<String> EU_COUNTRIES = List.of(
+            "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus", "Czechia",
+            "Denmark", "Estonia", "Finland", "France", "Germany", "Greece",
+            "Hungary", "Ireland", "Italy", "Latvia", "Lithuania", "Luxembourg",
+            "Malta", "Netherlands", "Poland", "Portugal", "Romania", "Slovakia",
+            "Slovenia", "Spain", "Sweden"
+    );
+
     private final Map<Long, User> users = new LinkedHashMap<>();
+    private final Map<Long, String> countries = new LinkedHashMap<>();
+    // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
     private final AtomicLong nextId = new AtomicLong(1);
+    private final AtomicLong nextCountryId = new AtomicLong(1);
+
+    public MemoryUserDao() {
+        // rovnake zakladne krajiny EU ako v init.sql
+        for (String name : EU_COUNTRIES) {
+            countries.put(nextCountryId.getAndIncrement(), name);
+        }
+    }
 
     @Override
     public User create(User user) throws BadRequestException {
         validateForCreate(user);
-        boolean emailExists = users.values().stream()
-                .anyMatch(u -> u.email().equalsIgnoreCase(user.email()));
-        if (emailExists) {
-            throw new BadRequestException("User with email " + user.email() + " already exists");
+        if (!countries.containsKey(user.country())) {
+            throw new BadRequestException("Country with id " + user.country() + " does not exist");
+        }
+        if (user.email() != null) {
+            boolean emailExists = users.values().stream()
+                    .anyMatch(u -> u.email() != null && u.email().equalsIgnoreCase(user.email()));
+            if (emailExists) {
+                throw new BadRequestException("User with email " + user.email() + " already exists");
+            }
         }
         long id = nextId.getAndIncrement();
         var created = user.withId(id);
@@ -44,10 +70,17 @@ public class MemoryUserDao implements UserDao {
             throw new BadRequestException("Cannot update inactive user");
         }
         validateRequiredFields(user);
-        boolean emailTaken = users.values().stream()
-                .anyMatch(u -> !u.id().equals(user.id()) && u.email().equalsIgnoreCase(user.email()));
-        if (emailTaken) {
-            throw new BadRequestException("User with email " + user.email() + " already exists");
+        if (!countries.containsKey(user.country())) {
+            throw new BadRequestException("Country with id " + user.country() + " does not exist");
+        }
+        if (user.email() != null) {
+            boolean emailTaken = users.values().stream()
+                    .anyMatch(u -> !u.id().equals(user.id())
+                            && u.email() != null
+                            && u.email().equalsIgnoreCase(user.email()));
+            if (emailTaken) {
+                throw new BadRequestException("User with email " + user.email() + " already exists");
+            }
         }
         users.put(user.id(), user);
         return user;
@@ -98,7 +131,7 @@ public class MemoryUserDao implements UserDao {
             throw new NotFoundException("User with email null not found");
         }
         return users.values().stream()
-                .filter(u -> u.email().equalsIgnoreCase(email))
+                .filter(u -> u.email() != null && u.email().equalsIgnoreCase(email))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("User with email " + email + " not found"));
     }
@@ -127,6 +160,31 @@ public class MemoryUserDao implements UserDao {
         return reactivated;
     }
 
+    @Override
+    public Map<Long, String> findAllCountries() {
+        var sorted = new LinkedHashMap<Long, String>();
+        countries.entrySet().stream()
+                .sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER))
+                .forEach(e -> sorted.put(e.getKey(), e.getValue()));
+        return Collections.unmodifiableMap(sorted);
+    }
+
+    @Override
+    public Long createCountry(String name) throws BadRequestException {
+        if (isBlank(name)) {
+            throw new BadRequestException("Country name cannot be empty");
+        }
+        String trimmed = name.trim();
+        boolean exists = countries.values().stream()
+                .anyMatch(existing -> existing.equalsIgnoreCase(trimmed));
+        if (exists) {
+            throw new BadRequestException("Country '" + trimmed + "' already exists");
+        }
+        long id = nextCountryId.getAndIncrement();
+        countries.put(id, trimmed);
+        return id;
+    }
+
     static void validateForCreate(User user) throws BadRequestException {
         if (user == null) {
             throw new BadRequestException("User cannot be null");
@@ -138,17 +196,19 @@ public class MemoryUserDao implements UserDao {
     }
 
     static void validateRequiredFields(User user) throws BadRequestException {
-        if (isBlank(user.passwordHash())
-                || isBlank(user.firstName())
+        // passwordHash, email a phone su nepovinne (walk-in zakaznici na pobocke)
+        if (isBlank(user.firstName())
                 || isBlank(user.lastName())
                 || user.role() == null
-                || isBlank(user.email())
                 || isBlank(user.street())
                 || isBlank(user.postalCode())
                 || isBlank(user.houseNumber())
                 || isBlank(user.city())
-                || isBlank(user.country())) {
+                || user.country() == null) {
             throw new BadRequestException("User is missing required fields");
+        }
+        if (user.email() != null && user.email().isBlank()) {
+            throw new BadRequestException("Email cannot be blank (use null for walk-in customer)");
         }
     }
 
