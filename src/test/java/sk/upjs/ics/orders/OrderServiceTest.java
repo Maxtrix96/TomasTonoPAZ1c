@@ -76,6 +76,10 @@ class OrderServiceTest {
         // zakaznik nemoze byt priradeny ako technik
         assertThrows(BadRequestException.class, () -> orderService.assignTechnician(created.id(), customer.id()));
 
+        // bez priradeneho technika sa neda posunut z PENDING na pracovny stav
+        assertThrows(BadRequestException.class,
+                () -> orderService.updateStatus(created.id(), Order.OrderStatus.DIAGNOSTICS));
+
         var assigned = orderService.assignTechnician(created.id(), technician.id());
         assertEquals(technician.id(), assigned.technicianId());
 

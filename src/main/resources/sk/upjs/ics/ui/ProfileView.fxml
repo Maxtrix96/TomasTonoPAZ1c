@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="sk.upjs.ics.ui.ProfileController">
+    <content>
+        <VBox spacing="16.0" styleClass="page-container">
+            <VBox spacing="4.0">
+                <Label text="%profile.title" styleClass="title-label"/>
+                <Label text="%profile.subtitle" styleClass="subtitle-label" wrapText="true"/>
+            </VBox>
+
+            <!-- Sekcia 1: Osobne udaje -->
+            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+                <Label text="%profile.personalSection" styleClass="section-title"/>
+
+                <GridPane hgap="12.0" vgap="10.0">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50.0"/>
+                        <ColumnConstraints percentWidth="50.0"/>
+                    </columnConstraints>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                        <Label text="%register.firstName" styleClass="field-label"/>
+                        <TextField fx:id="firstNameField"/>
+                    </VBox>
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                        <Label text="%register.lastName" styleClass="field-label"/>
+                        <TextField fx:id="lastNameField"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                        <Label text="%register.email" styleClass="field-label"/>
+                        <TextField fx:id="emailField"/>
+                    </VBox>
+                    <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
+                        <Label text="%register.phone" styleClass="field-label"/>
+                        <TextField fx:id="phoneField"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                        <Label text="%register.street" styleClass="field-label"/>
+                        <TextField fx:id="streetField"/>
+                    </VBox>
+                    <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
+                        <Label text="%register.houseNumber" styleClass="field-label"/>
+                        <TextField fx:id="houseNumberField"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="0">
+                        <Label text="%register.city" styleClass="field-label"/>
+                        <TextField fx:id="cityField"/>
+                    </VBox>
+                    <VBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
+                        <Label text="%register.postalCode" styleClass="field-label"/>
+                        <TextField fx:id="postalCodeField"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                        <Label text="%register.country" styleClass="field-label"/>
+                        <ComboBox fx:id="countryComboBox" maxWidth="Infinity"/>
+                    </VBox>
+                </GridPane>
+
+                <Label fx:id="personalErrorLabel" styleClass="error-label" wrapText="true" visible="false" managed="false"/>
+                <Label fx:id="personalSuccessLabel" styleClass="success-label" wrapText="true" visible="false" managed="false"/>
+
+                <HBox alignment="CENTER_RIGHT">
+                    <Button text="%profile.savePersonal" onAction="#onSavePersonalClicked" styleClass="primary-button"/>
+                </HBox>
+            </VBox>
+
+            <!-- Sekcia 2: Zmena hesla -->
+            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+                <Label text="%profile.passwordSection" styleClass="section-title"/>
+
+                <GridPane hgap="12.0" vgap="10.0">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33.3"/>
+                        <ColumnConstraints percentWidth="33.3"/>
+                        <ColumnConstraints percentWidth="33.4"/>
+                    </columnConstraints>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                        <Label text="%profile.oldPassword" styleClass="field-label"/>
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                            <StackPane HBox.hgrow="ALWAYS">
+                                <PasswordField fx:id="oldPasswordField"/>
+                                <TextField fx:id="visibleOldPasswordField" visible="false" managed="false"/>
+                            </StackPane>
+                            <Button fx:id="toggleOldPasswordButton" onAction="#onToggleOldPasswordClicked"
+                                    styleClass="icon-button" focusTraversable="false"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                        <Label text="%profile.newPassword" styleClass="field-label"/>
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                            <StackPane HBox.hgrow="ALWAYS">
+                                <PasswordField fx:id="newPasswordField"/>
+                                <TextField fx:id="visibleNewPasswordField" visible="false" managed="false"/>
+                            </StackPane>
+                            <Button fx:id="toggleNewPasswordButton" onAction="#onToggleNewPasswordClicked"
+                                    styleClass="icon-button" focusTraversable="false"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="2">
+                        <Label text="%profile.confirmNewPassword" styleClass="field-label"/>
+                        <HBox alignment="CENTER_LEFT" spacing="6.0">
+                            <StackPane HBox.hgrow="ALWAYS">
+                                <PasswordField fx:id="confirmNewPasswordField"/>
+                                <TextField fx:id="visibleConfirmNewPasswordField" visible="false" managed="false"/>
+                            </StackPane>
+                            <Button fx:id="toggleConfirmNewPasswordButton" onAction="#onToggleConfirmNewPasswordClicked"
+                                    styleClass="icon-button" focusTraversable="false"/>
+                        </HBox>
+                    </VBox>
+                </GridPane>
+
+                <Label fx:id="passwordErrorLabel" styleClass="error-label" wrapText="true" visible="false" managed="false"/>
+                <Label fx:id="passwordSuccessLabel" styleClass="success-label" wrapText="true" visible="false" managed="false"/>
+
+                <HBox alignment="CENTER_RIGHT">
+                    <Button text="%profile.changePassword" onAction="#onChangePasswordClicked" styleClass="primary-button"/>
+                </HBox>
+            </VBox>
+
+            <!-- Sekcia 3: Jazyk a vzhlad -->
+            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+                <Label text="%profile.settingsSection" styleClass="section-title"/>
+
+                <GridPane hgap="12.0" vgap="10.0">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50.0"/>
+                        <ColumnConstraints percentWidth="50.0"/>
+                    </columnConstraints>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                        <Label text="%profile.language" styleClass="field-label"/>
+                        <ComboBox fx:id="languageComboBox" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                        <Label text="%profile.theme" styleClass="field-label"/>
+                        <ComboBox fx:id="themeComboBox" maxWidth="Infinity"/>
+                    </VBox>
+                </GridPane>
+            </VBox>
+        </VBox>
+    </content>
+</ScrollPane>

@@ -21,7 +21,8 @@ public interface OrderService {
     ) throws BadRequestException, NotFoundException;
 
     /**
-     * Priradi aktivneho technika (alebo admina) k zakazke. Pri technicianId == null technika odoberie.
+     * Priradi aktivneho technika (alebo admina - veduci/sef v malej prevadzke) k zakazke.
+     * Pri technicianId == null technika odoberie.
      */
     Order assignTechnician(Long orderId, Long technicianId) throws BadRequestException, NotFoundException;
 

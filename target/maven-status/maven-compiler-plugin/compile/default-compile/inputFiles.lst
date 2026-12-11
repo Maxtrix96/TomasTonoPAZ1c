@@ -1,4 +1,5 @@
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\BadRequestException.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\DemoDataSeeder.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\devices\Device.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\devices\DeviceDao.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\devices\MemoryDeviceDao.java
@@ -18,6 +19,17 @@ C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\parts\Part
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\parts\PartDao.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\parts\PostgresPartDao.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ShicApp.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\CreateUserController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\DashboardController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\LoginController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\NewOrderController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\OrderDetailController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\PartsController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\ProfileController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\RegisterController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\SessionContext.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\TrackingController.java
+C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\ui\UsersController.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\UnauthorizedException.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\users\DefaultUserService.java
 C:\Users\tomas\IdeaProjects\TomasTonoPAZ1c1\src\main\java\sk\upjs\ics\users\MemoryUserDao.java

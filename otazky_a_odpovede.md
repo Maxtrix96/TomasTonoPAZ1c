@@ -152,3 +152,157 @@ public DefaultOrderService(OrderDao orderDao, DeviceDao deviceDao, UserDao userD
   * Keby sme hashovali iba čisté `order.id()` (`SHA-256("1")`, `SHA-256("2")`, ...), útočník by si vedel ľahko predpočítať kódy pre prvé tisícky ID a pozerať cudzie objednávky.
   * Pridaním tajnej soli (napr. `SHA-256(orderId + ":" + customerId + ":" + SALT)`) sa poradové ID nedá spätne ani dopredne uhádnuť.
   * Výsledok skrátime na prvých 8 hex znakov s prefixom `SHIC-` (napr. `SHIC-8F3A1C9B`, cca 4,3 miliardy kombinácií), aby sa zákazníkovi dal kód pohodlne opísať.
+
+---
+
+## 12. Ako funguje `System.getProperty(...)` a prečo `TRACKING_SALT`?
+
+```java
+private static final String TRACKING_SALT = System.getProperty("TRACKING_SALT", "SHIC-PAZ1C-SALT");
+```
+
+* **`System.getProperty("KĽÚČ", "DEFAULT")`:** Načíta konfiguračnú hodnotu zadanú pri štarte programu z príkazového riadka cez prepínač `-D` (napr. `java -DTRACKING_SALT=tajneSlovo ...`). Ak prepínač nie je zadaný, použije sa druhá hodnota ako predvolená (rovnaký princíp ako `DB_USER` / `DB_PASSWORD` z 5. prednášky).
+* V produkcii si teda správca nastaví vlastnú tajnú soľ bez toho, aby bola v Git repozitári. Ak by sme chceli neprelomiteľnosť aj bez nastavovania `TRACKING_SALT`, stačí do hashovaného reťazca primiešať náhodný `UUID` pre každú objednávku.
+
+---
+
+## 13. Ako funguje `updateOrderParts` (`getOrDefault`, `delta` a 2 prechody)?
+
+```java
+int delta = desired.getOrDefault(partId, 0) - previous.getOrDefault(partId, 0);
+if (delta > 0 && part.amountInStock() < delta) {
+    throw new BadRequestException(...);
+}
+```
+
+* **`map.getOrDefault(partId, 0)`:** Ak je kľúč `partId` v mape, vráti jeho počet kusov; ak tam nie je (súčiastka nebola priradená alebo ju práve odoberáme), vráti `0` namiesto `null`.
+* **Myšlienka `delta = desired - previous`:**
+  * `previous` = koľko kusov už mala zákazka priradených predtým (už boli odpočítané zo skladu).
+  * `desired` = koľko kusov chceme na zákazke teraz.
+  * Ak `delta > 0` (napr. z `0` na `2` -> `+2`), musíme **2 ks odpočítať** zo skladu (`stock - 2`).
+  * Ak `delta < 0` (napr. z `2` na `1` -> `-1`), **1 ks vrátime späť** na sklad (`stock - (-1) = stock + 1`).
+* **Prečo 2 `for` cykly (2 prechody)?**
+  * **1. prechod** iba skontroluje, či je dostatok kusov pre **všetky** súčiastky naraz. Ak chýba až druhá súčiastka, vyhodí `BadRequestException` skôr, než sa zmení sklad prvej súčiastky.
+  * **2. prechod** až po úspešnej kontrole reálne upraví `amount_in_stock` v `PartDao` a uloží `parts_needed`.
+
+---
+
+## 14. Čo znamená regex `"SHIC-[0-9A-F]{8}"` v `OrderServiceTest`?
+
+```java
+assertTrue(created.trackingCode().matches("SHIC-[0-9A-F]{8}"));
+```
+
+* **Regulárny výraz (regex)** kontroluje presný tvar reťazca:
+  * `SHIC-` – musí začínať doslova textom `SHIC-`,
+  * `[0-9A-F]` – jeden znak z rozsahu číslic `0`–`9` alebo veľkých písmen `A`–`F` (hexadecimálny znak),
+  * `{8}` – predchádzajúca skupina sa musí opakovať presne 8-krát.
+* Príklad: `"SHIC-8F3A1C9B"` vráti `true`, kým `"SHIC-123"` alebo `"SHIC-ZZZZZZZZ"` vráti `false`.
+
+---
+
+## 15. Prečo máme `SessionContext` a ako súvisí s prípadným REST serverom?
+
+* V prednáškovom projekte `entrance-master` stačilo držať `authToken` vo `Factory.INSTANCE`, lebo nemal viacjazyčnosť (SK/EN), Light/Dark tému ani 4 rôzne roly používateľov.
+* V našom projekte **`SessionContext`** (`enum` singleton v `sk.upjs.ics.ui`) drží čisto stav používateľského rozhrania:
+  1. `currentUser` (prihlásený používateľ a jeho rola pre zobrazenie tlačidiel v GUI),
+  2. `locale` + `ResourceBundle` (živé prepínanie SK/EN bez reštartu),
+  3. `theme` (`LIGHT` / `DARK` prepínanie `light.css` a `dark.css`).
+* Ak neskôr doplníme REST server, `SessionContext` ostáva presne taký istý — len pri prihlásení navyše uložíme `authToken` do `Factory.INSTANCE`.
+
+---
+
+## 16. `LoggerFactory.getLogger(...)` vs. Lombok `@Slf4j` a čo je `shic.iml`?
+
+* **`LoggerFactory.getLogger(Trieda.class)` vs. `@Slf4j`:**
+  IntelliJ navrhuje Lombok anotáciu `@Slf4j` nad triedou, ktorá za nás vygeneruje presne ten istý `Logger`. Explicitný riadok `LoggerFactory.getLogger(...)` je však priehľadnejší na obhajobu a presne takto sa používa aj v prednáškovom projekte `entrance-master`.
+* **`shic.iml`:** Lokálny konfiguračný súbor modulu pre IntelliJ IDEA (IntelliJ si tam pamätá štruktúru priečinkov a Maven závislosti). Do Gitu nepatrí — štandardne sa pridáva `*.iml` do `.gitignore`, aby si ho členovia tímu neprepisovali.
+
+---
+
+## 17. Prečo obaľujeme `FilteredList` do `SortedList` (triedenie klikaním na hlavičky stĺpcov)?
+
+```java
+var sortedOrders = new SortedList<>(filteredOrders);
+sortedOrders.comparatorProperty().bind(ordersTable.comparatorProperty());
+ordersTable.setItems(sortedOrders);
+```
+
+* V JavaFX vie `TableView` prirodzene triediť riadky, keď používateľ klikne na hlavičku stĺpca (napr. **Prijaté** alebo **Zákazník** → zobrazí šípku ▲ / ▼ a zoradí riadky vzostupne/zostupne).
+* Pri obyčajnom `ObservableList` na ňom tabuľka rovno zavolá triedenie. **`FilteredList` je však read-only (nemodifikovateľný) pohľad** nad pôvodným zoznamom – nedá sa priamo preusporiadať, takže po `ordersTable.setItems(filteredOrders)` by klikanie na hlavičky stĺpcov nefungovalo.
+* Obalením do `SortedList` a prepojením cez `bind(ordersTable.comparatorProperty())` funguje oboje naraz: `FilteredList` filtruje podľa vyhľadávania a stavu a `SortedList` nad ním zoraďuje výsledné riadky podľa kliknutej hlavičky stĺpca.
+
+---
+
+## [Prehľad kódu] Ako funguje GUI – Krok 1 (kostra, i18n, témy a prvé 3 okná)
+
+* **`ShicApp` + `ShicApp.fxml` + `MainLayoutController`:**
+  * `ShicApp.loadMainLayout(view)` načíta `ShicApp.fxml` s aktuálnym `ResourceBundle` (SK/EN) a aplikuje CSS tému (`light.css` / `dark.css`).
+  * **Prepnutie jazyka (SK/EN bez reštartu):** `SessionContext.INSTANCE.toggleLanguage()` zmení `Locale` a znovu zavolá `ShicApp.loadMainLayout(activeView)`.
+  * **Prepnutie témy (Light/Dark):** iba vymení stylesheet v `scene.getStylesheets()`.
+  * **Rolová navigácia:** `refreshHeader()` zobrazuje/skrýva tlačidlá v hornej lište (`setVisible` + `setManaged`) podľa `SessionContext.INSTANCE.getCurrentUser().role()`.
+* **`TrackingView.fxml` + `TrackingController`:**
+  * Všetky texty vo FXML sú cez `%kluc` (JavaFX i18n z `messages_sk.properties` / `messages_en.properties`).
+  * Hľadá zákazku cez `orderDao.findByTrackingCode(code)`, prekladá enumy (`OrderStatus`, `TypeOfService`) cez `SessionContext` a zobrazí detail bez prihlásenia.
+* **`LoginView.fxml` + `LoginController`:**
+  * Modálne okno (`Stage` s `Modality.APPLICATION_MODAL` + `showAndWait()` ako v `entrance-master`). Overí heslo cez `userService.authenticate(email, password)` a uloží `User` do `SessionContext`.
+* **`RegisterView.fxml` + `RegisterController`:**
+  * `ComboBox<Long>` pre krajiny (Variant B): drží `Long` ID z `countries` a cez `StringConverter` zobrazuje názov krajiny z `Map<Long, String>`. Registráciu vykoná cez `userService.register(...)`.
+
+
+---
+
+## [Prehľad kódu] Ako funguje GUI – Krok 2 (Dashboard, Detail zákazky, Nová zákazka, Oko pri hesle)
+
+Stručný prehľad tried a mechanizmov pridaných v 2. kroku GUI (aby ste pri obhajobe presne vedeli, čo kde je a ako to funguje):
+
+* **Oko pri hesle (`LoginView` + `LoginController`, `RegisterView` + `RegisterController`):**
+  * JavaFX `PasswordField` nevie natívne prepínať viditeľnosť znakov, preto používame `StackPane` s dvoma poliami na tom istom mieste: `PasswordField` a bežný `TextField`.
+  * Obe polia sú prepojené cez `textProperty().bindBidirectional(...)`, takže zmena v jednom sa okamžite prejaví v druhom.
+  * Tlačidlo oka používa vektorovú ikonu z knižnice Ikonli (`FontIcon.of(FontAwesomeSolid.EYE / EYE_SLASH, 14)`) a pri kliknutí len prepne `visible` + `managed` oboch polí.
+* **`DashboardView.fxml` + `DashboardController.java` (Prehľad zákaziek):**
+  * Načítava zákazky podľa prihlásenej role:
+    * `CUSTOMER` vidí len svoje zákazky (`findByCustomerId`),
+    * `TECHNICIAN` vidí svoje pridelené zákazky (`findByTechnicianId`) + cez checkbox *Zobraziť aj nepriradené* si vie pripojiť aj `findUnassigned()`,
+    * `CUSTOMER_SERVICE_AGENT` a `ADMIN` vidia všetky zákazky (`findAll`) + checkbox *Len nepriradené*.
+  * Lokálna cache (`devicesById`, `deviceTypesById`, `usersById`) sa načíta raz pri `loadData()`, aby tabuľka nerobila N+1 SQL dotazov pre každý riadok.
+  * Vyhľadávanie a filtrovanie podľa stavu funguje naživo v pamäti cez JavaFX `FilteredList<Order>` obalený v `SortedList<Order>` (vďaka tomu funguje aj klikacie triedenie podľa stĺpcov).
+  * Stĺpec **Stav** má vlastný `TableCell`, ktorý zobrazuje preložený text ako farebný badge (`.status-pending`, `.status-in-progress`, atď.).
+  * Dvojklik na riadok alebo tlačidlo *Otvoriť detail* otvorí `OrderDetailView` ako modálne okno (`Stage` + `showAndWait()`) a po uložení automaticky obnoví tabuľku.
+* **`OrderDetailView.fxml` + `OrderDetailController.java` (Detail a editácia zákazky):**
+  * Prispôsobuje práva podľa role:
+    * `CUSTOMER`: len na čítanie (všetky editačné prvky aj tlačidlo Uložiť sú vypnuté/skryté),
+    * `CUSTOMER_SERVICE_AGENT`: môže priradiť technika (`orderService.assignTechnician`) a meniť stav (`orderService.updateStatus`),
+    * `TECHNICIAN`: môže meniť stav, písať poznámky (`orderDao.writeTechnicianNotes`), upravovať súčiastky (`orderService.updateOrderParts` so strážením skladu), zadávať cenu práce (`orderService.setPriceWithLabor`) a pri nepriradenej zákazke ju jedným klikom prevziať (*Prevziať zákazku*),
+    * `ADMIN`: plná editácia všetkého.
+  * Súčiastky sa upravujú v pracovnej mape `workingPartQuantities` (`partId -> počet`) a až po kliknutí na *Uložiť zmeny* sa naraz pošlú do `OrderService.updateOrderParts(...)`, ktorý bezpečne spočíta rozdiel (`delta`) a upraví sklad.
+  * Cena práce sa naživo sčítava s cenou súčiastok a ukazuje priebežný náhľad výslednej ceny.
+* **`NewOrderView.fxml` + `NewOrderController.java` (Nová zákazka + walk-in zákazník):**
+  * Pre `CUSTOMER` sa ako zákazník automaticky použije prihlásený používateľ (`SessionContext.INSTANCE.getCurrentUser()`).
+  * Pre `CUSTOMER_SERVICE_AGENT` a `ADMIN` sa zobrazí prepínač (`RadioButton` + `ToggleGroup`) medzi výberom existujúceho zákazníka z `ComboBox<User>` a vytvorením nového **walk-in zákazníka** (pobočka bez emailu a hesla cez `userService.createWalkInCustomer(...)`).
+  * Pre `ADMIN` a `TECHNICIAN` sa vedľa `ComboBox<Long>` s typmi zariadení zobrazí tlačidlo `+`, ktoré otvorí `TextInputDialog` a pridá nový typ do číselníka cez `deviceDao.createDeviceType(name)`.
+  * Po odoslaní sa najprv uloží `Device`, potom zavolá `orderService.createOrder(...)` a zobrazí sa zelená hláška s vygenerovaným sledovacím kódom (`SHIC-XXXXXXXX`).
+
+
+---
+
+## [Prehľad kódu] Ako funguje GUI – Krok 3 (Súčiastky, Používatelia, Profil a nastavenia)
+
+Stručný prehľad tried pridaných v 3. kroku GUI:
+
+* **`PartsView.fxml` + `PartsController.java` (Katalóg a sklad súčiastok):**
+  * Tabuľka súčiastok s vyhľadávaním a filtrom podľa typu súčiastky (`ComboBox<Long>` s `null` = *Všetky typy*, postavené na `FilteredList` + `SortedList`).
+  * Bočný formulár (`editorPanel`) sa zobrazí len pre `ADMIN` a `TECHNICIAN` (`SessionContext.INSTANCE.canManageTechnicalLookups()`). Pre `CUSTOMER_SERVICE_AGENT` je skrytý (sklad len na čítanie).
+  * Kliknutím na riadok v tabuľke sa údaje súčiastky predvyplnia do formulára na úpravu (`editingPart != null`), tlačidlo *Nová / Vyčistiť* prepne formulár späť na vytvorenie novej súčiastky.
+  * Tlačidlo `+` vedľa typu súčiastky otvorí `TextInputDialog` a pridá nový typ do číselníka cez `partDao.createPartType(name)`.
+* **`UsersView.fxml` + `UsersController.java` a modál `CreateUserView.fxml` + `CreateUserController.java` (Správa používateľov – len `ADMIN`):**
+  * Tabuľka všetkých používateľov s vyhľadávaním, filtrom podľa role a farebným badge-om pre stav účtu (`Aktívny` / `Neaktívny`).
+  * Tlačidlo *Aktivovať / Deaktivovať* volá `userDao.deactivate(id)` alebo `userDao.reactivate(id)`, s ochranou proti deaktivácii vlastného prihláseného admin účtu.
+  * Tlačidlo *Nový používateľ* otvorí modálne okno `CreateUserView`, kde môže admin vytvoriť používateľa s ľubovoľnou rolou (`TECHNICIAN`, `CUSTOMER`, `CUSTOMER_SERVICE_AGENT`, `ADMIN`), s okom pri oboch poliach hesla a tlačidlom `+` pri krajinách (`userDao.createCountry(name)`). Účet sa vytvorí cez `userService.register(...)` (BCrypt hash hesla).
+* **`ProfileView.fxml` + `ProfileController.java` (Profil a nastavenia):**
+  * **Osobné údaje:** formulár umožňuje upraviť meno, priezvisko, **email** (s kontrolou unikátnosti v DB), telefón, adresu aj krajinu. Po uložení cez `userDao.update(...)` aktualizuje `SessionContext.INSTANCE.setCurrentUser(...)` aj badge v hornej lište (`mainLayoutController.refreshHeader()`).
+  * **Zmena hesla:** 3 polia (aktuálne, nové, potvrdenie) – každé s okom (`bindBidirectional` + Ikonli `EYE`/`EYE_SLASH`) – volá `userService.changePassword(...)`.
+  * **Jazyk a vzhľad:** `ComboBox` pre jazyk (SK / EN, znovunačíta rozloženie na aktuálnej obrazovke `"profile"`) a `ComboBox` pre tému (`LIGHT` / `DARK`), ktorý volá `SessionContext.INSTANCE.setTheme(...)` a hneď prepne CSS bez reštartu.
+* **Lokalizácia chýb zo servisov (`SessionContext.translateError(Exception e)`):**
+  * Servisy a DAO hádžu výnimky s technickými anglickými správami (vhodné pre logy, unit testy aj prípadný REST).
+  * V GUI všetky kontroléry posielajú výnimku cez `SessionContext.INSTANCE.translateError(e)`, ktorá známe chyby (stav bez technika, odobratie technika, málo kusov na sklade, krátke heslo, nesprávne staré heslo, duplicitný email / produktové číslo / položka číselníka) preloží do SK/EN cez `ResourceBundle` a pre nečakané chyby vráti pôvodný text ako zálohu.

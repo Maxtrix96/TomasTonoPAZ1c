@@ -1,12 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox xmlns="http://javafx.com/javafx/26.0.2" xmlns:fx="http://javafx.com/fxml/1"
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="sk.upjs.ics.MainLayoutController">
     <children>
-        <fx:include source="Header.fxml" />
+        <HBox styleClass="header-bar" minHeight="56.0">
+            <children>
+                <Label text="%app.brand" styleClass="brand-label" />
+                <Button fx:id="trackingNavButton" text="%nav.tracking" onAction="#onTrackingClicked" styleClass="nav-button" />
+                <Button fx:id="dashboardNavButton" text="%nav.dashboard" onAction="#onDashboardClicked" styleClass="nav-button" />
+                <Button fx:id="newOrderNavButton" text="%nav.newOrder" onAction="#onNewOrderClicked" styleClass="nav-button" />
+                <Button fx:id="partsNavButton" text="%nav.parts" onAction="#onPartsClicked" styleClass="nav-button" />
+                <Button fx:id="usersNavButton" text="%nav.users" onAction="#onUsersClicked" styleClass="nav-button" />
+                <Button fx:id="profileNavButton" text="%nav.profile" onAction="#onProfileClicked" styleClass="nav-button" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="userBadgeLabel" styleClass="user-badge" />
+                <Button fx:id="loginNavButton" text="%nav.login" onAction="#onLoginClicked" styleClass="nav-secondary" />
+                <Button fx:id="registerNavButton" text="%nav.register" onAction="#onRegisterClicked" styleClass="nav-secondary" />
+                <Button fx:id="logoutNavButton" text="%nav.logout" onAction="#onLogoutClicked" styleClass="nav-secondary" />
+                <Button fx:id="languageButton" text="%nav.langSwitch" onAction="#onToggleLanguageClicked" styleClass="nav-secondary" />
+                <Button fx:id="themeButton" text="%nav.themeDark" onAction="#onToggleThemeClicked" styleClass="nav-secondary" />
+            </children>
+        </HBox>
         <StackPane fx:id="contentContainer" VBox.vgrow="ALWAYS" />
     </children>
 </VBox>

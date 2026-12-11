@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: sk.upjs.ics.parts.PostgresPartDaoTest
--------------------------------------------------------------------------------
-Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.749 s -- in sk.upjs.ics.parts.PostgresPartDaoTest

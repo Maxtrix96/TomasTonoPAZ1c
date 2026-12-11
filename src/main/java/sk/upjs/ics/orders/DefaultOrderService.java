@@ -86,12 +86,20 @@ public class DefaultOrderService implements OrderService {
 
     @Override
     public Order assignTechnician(Long orderId, Long technicianId) throws BadRequestException, NotFoundException {
-        orderDao.findById(orderId);
-        if (technicianId != null) {
+        var existing = orderDao.findById(orderId);
+        if (technicianId == null) {
+            if (existing.orderStatus() != Order.OrderStatus.PENDING
+                    && existing.orderStatus() != Order.OrderStatus.CANCELLED) {
+                throw new BadRequestException(
+                        "Cannot unassign technician while order is in status " + existing.orderStatus()
+                );
+            }
+        } else {
             var technician = userDao.findById(technicianId);
             if (!technician.active()) {
                 throw new BadRequestException("Cannot assign inactive technician");
             }
+            // admin (veduci/sef v malej prevadzke) moze zakazku prevziat tiez
             if (technician.role() != User.Role.TECHNICIAN && technician.role() != User.Role.ADMIN) {
                 throw new BadRequestException("Assigned user must have role TECHNICIAN or ADMIN");
             }
@@ -107,6 +115,12 @@ public class DefaultOrderService implements OrderService {
             throw new BadRequestException("Order status cannot be null");
         }
         var existing = orderDao.findById(orderId);
+        // bez priradeneho technika je mozne zostat len v PENDING alebo zakazku zrusit (CANCELLED)
+        if (newStatus != Order.OrderStatus.PENDING
+                && newStatus != Order.OrderStatus.CANCELLED
+                && existing.technicianId() == null) {
+            throw new BadRequestException("Cannot move order to " + newStatus + " without an assigned technician");
+        }
         orderDao.setOrderStatus(orderId, newStatus);
 
         LocalDate today = LocalDate.now();
