@@ -1,0 +1,45 @@
+/* Vianocny easter egg overlay - nacitava sa ako druhy stylesheet za light.css alebo dark.css */
+
+.header-bar {
+    -fx-background-color: #143324;
+    -fx-border-color: transparent transparent #d4a017 transparent;
+    -fx-border-width: 0 0 2 0;
+}
+
+.nav-button:hover {
+    -fx-background-color: #1d4a34;
+    -fx-text-fill: #ffffff;
+}
+
+.nav-button-active {
+    -fx-background-color: #b91c1c;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.nav-secondary {
+    -fx-background-color: #1d4a34;
+    -fx-text-fill: #fef9c3;
+}
+
+.nav-secondary:hover {
+    -fx-background-color: #276145;
+}
+
+.primary-button {
+    -fx-background-color: #b91c1c;
+    -fx-text-fill: #ffffff;
+}
+
+.primary-button:hover {
+    -fx-background-color: #991b1b;
+}
+
+.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused {
+    -fx-border-color: #d4a017;
+}
+
+.status-badge {
+    -fx-border-color: #d4a017;
+    -fx-border-radius: 12;
+}
