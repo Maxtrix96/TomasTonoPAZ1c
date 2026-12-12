@@ -48,6 +48,7 @@ public class DefaultUserService implements UserService {
     public User createWalkInCustomer(
             String firstName,
             String lastName,
+            String email,
             String phone,
             String street,
             String postalCode,
@@ -55,6 +56,10 @@ public class DefaultUserService implements UserService {
             String city,
             Long countryId
     ) throws BadRequestException, NotFoundException {
+        String normalizedEmail = (email == null || email.isBlank()) ? null : email.trim();
+        if (normalizedEmail != null && !normalizedEmail.contains("@")) {
+            throw new BadRequestException("Valid email is required");
+        }
         var walkIn = new User(
                 null,
                 null,
@@ -62,7 +67,7 @@ public class DefaultUserService implements UserService {
                 lastName,
                 User.Role.CUSTOMER,
                 true,
-                null,
+                normalizedEmail,
                 phone == null || phone.isBlank() ? null : phone.trim(),
                 street,
                 postalCode,

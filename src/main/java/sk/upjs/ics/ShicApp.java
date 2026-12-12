@@ -44,7 +44,7 @@ public class ShicApp extends Application {
         controller.showNamedView(initialView);
 
         if (primaryStage.getScene() == null) {
-            var scene = new Scene(rootPane, 1080, 720);
+            var scene = new Scene(rootPane, 1220, 740);
             context.applyTheme(scene);
             primaryStage.setScene(scene);
         } else {

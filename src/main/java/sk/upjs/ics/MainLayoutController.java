@@ -231,7 +231,7 @@ public class MainLayoutController {
             stage.setTitle(context.text("login.title"));
             stage.setResizable(false);
 
-            var scene = new Scene(pane);
+            var scene = new Scene(pane, 420, 295);
             context.applyTheme(scene);
             stage.setScene(scene);
             stage.showAndWait();
@@ -262,7 +262,7 @@ public class MainLayoutController {
             stage.setMinWidth(460);
             stage.setMinHeight(560);
 
-            var scene = new Scene(pane);
+            var scene = new Scene(pane, 500, 620);
             context.applyTheme(scene);
             stage.setScene(scene);
             stage.showAndWait();

@@ -26,3 +26,7 @@ replay_pid*
 /cviko_vzor/
 /_podklady/
 /_agent_poznamky.md
+
+# Maven build output & IntelliJ module files
+/target/
+*.iml

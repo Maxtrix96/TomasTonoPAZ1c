@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox styleClass="page-container" prefWidth="390.0" spacing="12.0"
+<VBox styleClass="page-container" prefWidth="420.0" minHeight="290.0" prefHeight="290.0" spacing="12.0"
       xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="sk.upjs.ics.ui.LoginController">
     <children>

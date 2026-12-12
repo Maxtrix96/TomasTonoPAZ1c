@@ -17,14 +17,15 @@
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="sk.upjs.ics.ui.NewOrderController">
     <content>
-        <VBox spacing="16.0" styleClass="page-container">
+        <VBox styleClass="page-container" alignment="TOP_CENTER">
+            <VBox spacing="16.0" maxWidth="840.0">
             <VBox spacing="4.0">
                 <Label text="%newOrder.title" styleClass="title-label"/>
                 <Label text="%newOrder.subtitle" styleClass="subtitle-label" wrapText="true"/>
             </VBox>
 
             <!-- Sekcia zakaznika (len pre AGENT a ADMIN) -->
-            <VBox fx:id="customerSection" spacing="12.0" styleClass="card" maxWidth="820.0">
+            <VBox fx:id="customerSection" spacing="12.0" styleClass="card">
                 <Label text="%newOrder.customerSection" styleClass="section-title"/>
 
                 <fx:define>
@@ -61,12 +62,12 @@
                     </VBox>
 
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="0">
-                        <Label text="%register.phone" styleClass="field-label"/>
-                        <TextField fx:id="walkInPhoneField"/>
+                        <Label text="%login.email" styleClass="field-label"/>
+                        <TextField fx:id="walkInEmailField"/>
                     </VBox>
                     <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
-                        <Label text="%register.country" styleClass="field-label"/>
-                        <ComboBox fx:id="walkInCountryComboBox" maxWidth="Infinity"/>
+                        <Label text="%register.phone" styleClass="field-label"/>
+                        <TextField fx:id="walkInPhoneField"/>
                     </VBox>
 
                     <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="0">
@@ -86,11 +87,16 @@
                         <Label text="%register.postalCode" styleClass="field-label"/>
                         <TextField fx:id="walkInPostalCodeField"/>
                     </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="4" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                        <Label text="%register.country" styleClass="field-label"/>
+                        <ComboBox fx:id="walkInCountryComboBox" maxWidth="Infinity"/>
+                    </VBox>
                 </GridPane>
             </VBox>
 
             <!-- Sekcia zariadenia a popisu problemu -->
-            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+            <VBox spacing="12.0" styleClass="card">
                 <Label text="%newOrder.deviceSection" styleClass="section-title"/>
 
                 <GridPane hgap="12.0" vgap="10.0">
@@ -140,6 +146,7 @@
                 <HBox alignment="CENTER_RIGHT" spacing="10.0">
                     <Button text="%newOrder.submit" onAction="#onSubmitClicked" styleClass="primary-button"/>
                 </HBox>
+            </VBox>
             </VBox>
         </VBox>
     </content>

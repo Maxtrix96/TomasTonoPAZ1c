@@ -15,9 +15,24 @@ public interface UserService {
     User register(User userWithoutPasswordHash, String rawPassword) throws BadRequestException, NotFoundException;
 
     /**
-     * Vytvori walk-in zakaznika na pobocke bez emailu a hesla (role = CUSTOMER).
+     * Vytvori walk-in zakaznika na pobocke bez hesla (email a telefon su volitelne, role = CUSTOMER).
      */
     User createWalkInCustomer(
+            String firstName,
+            String lastName,
+            String email,
+            String phone,
+            String street,
+            String postalCode,
+            String houseNumber,
+            String city,
+            Long countryId
+    ) throws BadRequestException, NotFoundException;
+
+    /**
+     * Skratena verzia pre walk-in zakaznika bez emailu.
+     */
+    default User createWalkInCustomer(
             String firstName,
             String lastName,
             String phone,
@@ -26,7 +41,9 @@ public interface UserService {
             String houseNumber,
             String city,
             Long countryId
-    ) throws BadRequestException, NotFoundException;
+    ) throws BadRequestException, NotFoundException {
+        return createWalkInCustomer(firstName, lastName, null, phone, street, postalCode, houseNumber, city, countryId);
+    }
 
     /**
      * Overi email a heslo proti BCrypt hashu v DB. Vyhodi UnauthorizedException pri chybe alebo neaktivnom ucte.

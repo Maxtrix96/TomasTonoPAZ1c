@@ -16,14 +16,15 @@
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="sk.upjs.ics.ui.ProfileController">
     <content>
-        <VBox spacing="16.0" styleClass="page-container">
+        <VBox styleClass="page-container" alignment="TOP_CENTER">
+            <VBox spacing="16.0" maxWidth="840.0">
             <VBox spacing="4.0">
                 <Label text="%profile.title" styleClass="title-label"/>
                 <Label text="%profile.subtitle" styleClass="subtitle-label" wrapText="true"/>
             </VBox>
 
             <!-- Sekcia 1: Osobne udaje -->
-            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+            <VBox spacing="12.0" styleClass="card">
                 <Label text="%profile.personalSection" styleClass="section-title"/>
 
                 <GridPane hgap="12.0" vgap="10.0">
@@ -83,7 +84,7 @@
             </VBox>
 
             <!-- Sekcia 2: Zmena hesla -->
-            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+            <VBox spacing="12.0" styleClass="card">
                 <Label text="%profile.passwordSection" styleClass="section-title"/>
 
                 <GridPane hgap="12.0" vgap="10.0">
@@ -139,7 +140,7 @@
             </VBox>
 
             <!-- Sekcia 3: Jazyk a vzhlad -->
-            <VBox spacing="12.0" styleClass="card" maxWidth="820.0">
+            <VBox spacing="12.0" styleClass="card">
                 <Label text="%profile.settingsSection" styleClass="section-title"/>
 
                 <GridPane hgap="12.0" vgap="10.0">
@@ -158,6 +159,7 @@
                         <ComboBox fx:id="themeComboBox" maxWidth="Infinity"/>
                     </VBox>
                 </GridPane>
+            </VBox>
             </VBox>
         </VBox>
     </content>

@@ -160,7 +160,13 @@
 .icon-button {
     -fx-background-color: #e2e8f0;
     -fx-text-fill: #334155;
-    -fx-padding: 6 10 6 10;
+    -fx-min-width: 38px;
+    -fx-pref-width: 38px;
+    -fx-max-width: 38px;
+    -fx-min-height: 32px;
+    -fx-pref-height: 32px;
+    -fx-alignment: center;
+    -fx-padding: 0;
     -fx-background-radius: 6;
     -fx-cursor: hand;
 }
@@ -174,6 +180,9 @@
     -fx-border-color: #e2e8f0;
     -fx-border-radius: 8;
     -fx-background-radius: 8;
+    -fx-selection-bar: #dbeafe;
+    -fx-selection-bar-non-focused: #e2e8f0;
+    -fx-selection-bar-text: #0f172a;
 }
 
 .table-view .column-header-background {
@@ -187,6 +196,9 @@
 
 .table-row-cell:selected {
     -fx-background-color: #dbeafe;
+}
+
+.table-row-cell:selected .table-cell {
     -fx-text-fill: #0f172a;
 }
 

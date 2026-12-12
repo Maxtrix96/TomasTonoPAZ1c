@@ -183,7 +183,13 @@
 .icon-button {
     -fx-background-color: #334155;
     -fx-text-fill: #e2e8f0;
-    -fx-padding: 6 10 6 10;
+    -fx-min-width: 38px;
+    -fx-pref-width: 38px;
+    -fx-max-width: 38px;
+    -fx-min-height: 32px;
+    -fx-pref-height: 32px;
+    -fx-alignment: center;
+    -fx-padding: 0;
     -fx-background-radius: 6;
     -fx-cursor: hand;
 }

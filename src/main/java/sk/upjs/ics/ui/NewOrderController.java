@@ -46,6 +46,8 @@ public class NewOrderController {
     @FXML
     private TextField walkInLastNameField;
     @FXML
+    private TextField walkInEmailField;
+    @FXML
     private TextField walkInPhoneField;
     @FXML
     private ComboBox<Long> walkInCountryComboBox;
@@ -278,9 +280,10 @@ public class NewOrderController {
             return selected == null ? null : selected.id();
         }
 
-        // walk-in zakaznik bez emailu a hesla
+        // walk-in zakaznik bez hesla (email aj telefon su volitelne)
         String firstName = walkInFirstNameField.getText().trim();
         String lastName = walkInLastNameField.getText().trim();
+        String email = walkInEmailField.getText().trim();
         String phone = walkInPhoneField.getText().trim();
         String street = walkInStreetField.getText().trim();
         String houseNumber = walkInHouseNumberField.getText().trim();
@@ -296,6 +299,7 @@ public class NewOrderController {
         var walkIn = Factory.INSTANCE.getUserService().createWalkInCustomer(
                 firstName,
                 lastName,
+                email.isEmpty() ? null : email,
                 phone.isEmpty() ? null : phone,
                 street,
                 postalCode,
@@ -315,6 +319,7 @@ public class NewOrderController {
         if (canChooseCustomer && walkInCustomerRadio.isSelected()) {
             walkInFirstNameField.clear();
             walkInLastNameField.clear();
+            walkInEmailField.clear();
             walkInPhoneField.clear();
             walkInStreetField.clear();
             walkInHouseNumberField.clear();
