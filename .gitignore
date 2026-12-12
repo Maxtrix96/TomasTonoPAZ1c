@@ -27,6 +27,7 @@ replay_pid*
 /_podklady/
 /_agent_poznamky.md
 
-# Maven build output & IntelliJ module files
+# Maven build output & IntelliJ project files
 /target/
+/.idea/
 *.iml

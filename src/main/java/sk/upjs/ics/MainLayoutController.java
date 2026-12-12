@@ -18,6 +18,7 @@ import sk.upjs.ics.ui.ProfileController;
 import sk.upjs.ics.ui.RegisterController;
 import sk.upjs.ics.ui.SessionContext;
 import sk.upjs.ics.ui.TrackingController;
+import sk.upjs.ics.ui.UsersController;
 import sk.upjs.ics.users.User;
 
 import java.io.IOException;
@@ -60,6 +61,7 @@ public class MainLayoutController {
     private Button themeButton;
 
     private String activeView = "tracking";
+    private ProfileController activeProfileController;
 
     @FXML
     void initialize() {
@@ -68,6 +70,7 @@ public class MainLayoutController {
 
     public void showNamedView(String viewName) {
         this.activeView = viewName == null ? "tracking" : viewName;
+        this.activeProfileController = null;
         refreshHeader();
 
         try {
@@ -76,7 +79,7 @@ public class MainLayoutController {
                 case "dashboard" -> loadDashboardView();
                 case "newOrder" -> loadSimpleView("/sk/upjs/ics/ui/NewOrderView.fxml");
                 case "parts" -> loadSimpleView("/sk/upjs/ics/ui/PartsView.fxml");
-                case "users" -> loadSimpleView("/sk/upjs/ics/ui/UsersView.fxml");
+                case "users" -> loadUsersView();
                 case "profile" -> loadProfileView();
                 default -> loadTrackingView();
             }
@@ -107,6 +110,17 @@ public class MainLayoutController {
         contentContainer.getChildren().setAll(view);
     }
 
+    private void loadUsersView() throws IOException {
+        var loader = new FXMLLoader(
+                getClass().getResource("/sk/upjs/ics/ui/UsersView.fxml"),
+                SessionContext.INSTANCE.getBundle()
+        );
+        Parent view = loader.load();
+        UsersController controller = loader.getController();
+        controller.setMainLayoutController(this);
+        contentContainer.getChildren().setAll(view);
+    }
+
     private void loadProfileView() throws IOException {
         var loader = new FXMLLoader(
                 getClass().getResource("/sk/upjs/ics/ui/ProfileView.fxml"),
@@ -115,6 +129,7 @@ public class MainLayoutController {
         Parent view = loader.load();
         ProfileController controller = loader.getController();
         controller.setMainLayoutController(this);
+        this.activeProfileController = controller;
         contentContainer.getChildren().setAll(view);
     }
 
@@ -314,6 +329,9 @@ public class MainLayoutController {
         var context = SessionContext.INSTANCE;
         context.toggleTheme();
         context.applyTheme(contentContainer.getScene());
+        if (activeProfileController != null) {
+            activeProfileController.syncThemeSelection();
+        }
         refreshHeader();
     }
 }

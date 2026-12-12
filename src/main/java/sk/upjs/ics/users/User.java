@@ -8,12 +8,12 @@ import java.sql.SQLException;
 /**
  * Pouzivatel systemu (zakaznik, technik, agent alebo admin).
  * country je id z ciselnikovej tabulky countries.
- * passwordHash, email a phone mozu byt null (napr. walk-in zakaznik vytvoreny na pobocke).
+ * email a phone mozu byt null (napr. walk-in zakaznik vytvoreny na pobocke).
+ * Podla 9. prednasky (slajd 25) entita User nedrzi password_hash - hash spravuje iba UserDao/UserService.
  */
 @With
 public record User(
         Long id,
-        String passwordHash,
         String firstName,
         String lastName,
         Role role,
@@ -26,13 +26,6 @@ public record User(
         String city,
         Long country
 ) {
-    public User(Long id, String passwordHash, String firstName, String lastName, Role role,
-                String email, String phone, String street, String postalCode,
-                String houseNumber, String city, Long country) {
-        this(id, passwordHash, firstName, lastName, role, true, email, phone,
-                street, postalCode, houseNumber, city, country);
-    }
-
     public enum Role {
         CUSTOMER_SERVICE_AGENT,
         TECHNICIAN,
@@ -45,7 +38,7 @@ public record User(
     }
 
     /**
-     * Nacitanie pouzivatela z riadku ResultSetu.
+     * Nacitanie pouzivatela z riadku ResultSetu (bez password_hash).
      * Prefix sa pouziva pri JOIN dotazoch (inak staci "").
      */
     public static User fromResultSet(ResultSet rs, String prefix) throws SQLException {
@@ -55,7 +48,6 @@ public record User(
         }
         return new User(
                 id,
-                rs.getString(prefix + "password_hash"),
                 rs.getString(prefix + "first_name"),
                 rs.getString(prefix + "last_name"),
                 Role.valueOf(rs.getString(prefix + "role")),

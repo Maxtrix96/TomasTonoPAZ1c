@@ -3,6 +3,8 @@
     -fx-font-size: 13px;
     -fx-background-color: #161412;
     -fx-text-fill: #f0eae4;
+    -fx-focus-color: #d97236;
+    -fx-faint-focus-color: rgba(217, 114, 54, 0.25);
 }
 
 .label {
@@ -187,6 +189,10 @@
     -fx-text-fill: #faf7f4;
 }
 
+.combo-box .arrow {
+    -fx-background-color: #d6cec6;
+}
+
 .combo-box-popup .list-view {
     -fx-background-color: #211e1b;
 }
@@ -218,8 +224,52 @@
     -fx-background-color: #423b35;
 }
 
+.icon-button .ikonli-font-icon {
+    -fx-icon-color: #f0eae4;
+}
+
 .check-box, .radio-button {
     -fx-text-fill: #f0eae4;
+    -fx-cursor: hand;
+}
+
+.check-box .box {
+    -fx-background-color: #161412;
+    -fx-border-color: #5e544c;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.check-box:hover .box {
+    -fx-border-color: #d97236;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #d97236;
+    -fx-border-color: #d97236;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: #ffffff;
+}
+
+.radio-button .radio {
+    -fx-background-color: #161412;
+    -fx-border-color: #5e544c;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+}
+
+.radio-button:hover .radio {
+    -fx-border-color: #d97236;
+}
+
+.radio-button:selected .radio {
+    -fx-border-color: #d97236;
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: #d97236;
 }
 
 .table-view {
@@ -273,6 +323,52 @@
 .spinner .text-field {
     -fx-background-color: #161412;
     -fx-text-fill: #faf7f4;
+}
+
+.spinner .increment-arrow-button,
+.spinner .decrement-arrow-button {
+    -fx-background-color: #302b27;
+    -fx-border-color: #453e38;
+}
+
+.spinner .increment-arrow-button:hover,
+.spinner .decrement-arrow-button:hover {
+    -fx-background-color: #423b35;
+}
+
+.spinner .increment-arrow,
+.spinner .decrement-arrow {
+    -fx-background-color: #f0eae4;
+}
+
+.dialog-pane {
+    -fx-background-color: #211e1b;
+}
+
+.dialog-pane .label {
+    -fx-text-fill: #f0eae4;
+}
+
+.dialog-pane .button {
+    -fx-background-color: #302b27;
+    -fx-text-fill: #f5f1ec;
+    -fx-background-radius: 6;
+    -fx-padding: 6 14 6 14;
+    -fx-cursor: hand;
+}
+
+.dialog-pane .button:hover {
+    -fx-background-color: #423b35;
+}
+
+.dialog-pane .button:default {
+    -fx-background-color: #d97236;
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane .button:default:hover {
+    -fx-background-color: #e5854b;
 }
 
 /* ScrollBar v tmavom rezime */

@@ -31,18 +31,20 @@ class UserServiceTest {
     @Test
     void registerAuthenticateAndChangePasswordWorkCorrectly() throws Exception {
         var newUser = new User(
-                null, null, "Tomas", "Vavercak", User.Role.CUSTOMER, true,
-                "tomas@shic.sk", "+421900123456",
+                null, "Tomas", "Vavercak", User.Role.CUSTOMER, true,
+                "  Tomas@SHIC.sk ", "+421900123456",
                 "Jesenna", "04001", "5", "Kosice", slovakiaId
         );
 
         var registered = userService.register(newUser, "tajneHeslo123");
         assertNotNull(registered.id());
-        assertNotNull(registered.passwordHash());
-        assertNotEquals("tajneHeslo123", registered.passwordHash(), "heslo musi byt zahashovane cez BCrypt");
+        assertEquals("tomas@shic.sk", registered.email());
+        String storedHash = userDao.findPasswordHashById(registered.id());
+        assertNotNull(storedHash);
+        assertNotEquals("tajneHeslo123", storedHash, "heslo musi byt zahashovane cez BCrypt");
 
-        // uspesne prihlasenie
-        var loggedIn = userService.authenticate("tomas@shic.sk", "tajneHeslo123");
+        // uspesne prihlasenie aj s velkymi pismenami v emaili
+        var loggedIn = userService.authenticate("TOMAS@SHIC.SK", "tajneHeslo123");
         assertEquals(registered, loggedIn);
 
         // zle heslo alebo neexistujuci email -> UnauthorizedException
@@ -62,28 +64,48 @@ class UserServiceTest {
     }
 
     @Test
-    void registerRejectsInvalidEmailOrShortPassword() {
+    void registerRejectsInvalidEmailOrShortOrBlankPassword() {
         var badEmailUser = new User(
-                null, null, "Jano", "Test", User.Role.CUSTOMER, true,
+                null, "Jano", "Test", User.Role.CUSTOMER, true,
                 "niejeemail", null, "Hlavna", "04001", "1", "Kosice", slovakiaId
         );
         assertThrows(BadRequestException.class, () -> userService.register(badEmailUser, "heslo123"));
+        assertThrows(BadRequestException.class, () -> userService.register(badEmailUser.withEmail("@"), "heslo123"));
+        assertThrows(BadRequestException.class, () -> userService.register(badEmailUser.withEmail("a b@shic.sk"), "heslo123"));
 
         var okEmailUser = badEmailUser.withEmail("jano@shic.sk");
         assertThrows(BadRequestException.class, () -> userService.register(okEmailUser, "123"));
+        assertThrows(BadRequestException.class, () -> userService.register(okEmailUser, "      "));
         assertThrows(BadRequestException.class, () -> userService.register(okEmailUser, null));
     }
 
     @Test
-    void createWalkInCustomerAllowsNullEmailAndPassword() throws BadRequestException, NotFoundException {
-        var walkIn = userService.createWalkInCustomer(
-                "Karol", "Pobockovy", null,
+    void createWalkInCustomerRequiresPhoneOrEmailAndAllowsNullPassword() throws BadRequestException, NotFoundException {
+        // bez telefonu aj bez emailu nesmie prejst
+        assertThrows(BadRequestException.class, () -> userService.createWalkInCustomer(
+                "Karol", "BezKontaktu", null, null,
+                "Hlavna", "04001", "10", "Kosice", slovakiaId
+        ));
+
+        // s telefonom a bez emailu
+        var walkInByPhone = userService.createWalkInCustomer(
+                "Karol", "Pobockovy", "+421905111222",
                 "Hlavna", "04001", "10", "Kosice", slovakiaId
         );
-        assertNotNull(walkIn.id());
-        assertEquals(User.Role.CUSTOMER, walkIn.role());
-        assertNull(walkIn.email());
-        assertNull(walkIn.passwordHash());
-        assertNull(walkIn.phone());
+        assertNotNull(walkInByPhone.id());
+        assertEquals(User.Role.CUSTOMER, walkInByPhone.role());
+        assertNull(walkInByPhone.email());
+        assertNull(userDao.findPasswordHashById(walkInByPhone.id()));
+        assertEquals("+421905111222", walkInByPhone.phone());
+
+        // s emailom a bez telefonu (druhy clovek s rovnakym menom aj bez telefonu)
+        var walkInByEmail = userService.createWalkInCustomer(
+                "Karol", "Pobockovy", "karol.walkin@shic.sk", null,
+                "Mlynska", "04001", "4", "Kosice", slovakiaId
+        );
+        assertNotNull(walkInByEmail.id());
+        assertEquals("karol.walkin@shic.sk", walkInByEmail.email());
+        assertNull(walkInByEmail.phone());
+        assertNull(userDao.findPasswordHashById(walkInByEmail.id()));
     }
 }

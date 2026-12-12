@@ -12,6 +12,7 @@ import sk.upjs.ics.orders.Order;
 import sk.upjs.ics.orders.OrderDao;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -69,7 +70,7 @@ public class TrackingController {
                 .map(Order::trackingCode)
                 .collect(Collectors.joining("  |  "));
         if (!sampleCodes.isBlank()) {
-            sampleCodesLabel.setText("Demo codes: " + sampleCodes);
+            sampleCodesLabel.setText(SessionContext.INSTANCE.text("tracking.demoCodes") + " " + sampleCodes);
         } else {
             sampleCodesLabel.setVisible(false);
             sampleCodesLabel.setManaged(false);
@@ -110,6 +111,11 @@ public class TrackingController {
     private void displayOrder(Order order) {
         var context = SessionContext.INSTANCE;
         statusBadgeLabel.setText(context.translateStatus(order.orderStatus()));
+        statusBadgeLabel.getStyleClass().removeAll(SessionContext.STATUS_CSS_CLASSES);
+        String statusClass = SessionContext.statusCssClass(order.orderStatus());
+        if (!statusClass.isEmpty()) {
+            statusBadgeLabel.getStyleClass().add(statusClass);
+        }
         codeValueLabel.setText(order.trackingCode());
         serviceTypeValueLabel.setText(context.translateServiceType(order.typeOfService()));
         problemValueLabel.setText(order.descriptionOfProblem() == null ? "-" : order.descriptionOfProblem());
@@ -118,7 +124,7 @@ public class TrackingController {
         completedValueLabel.setText(formatDate(order.dateOfCompletion()));
         priceValueLabel.setText(order.price() == null
                 ? context.text("tracking.pricePending")
-                : String.format("%.2f EUR", order.price()));
+                : String.format(Locale.US, "%.2f EUR", order.price()));
 
         try {
             var device = deviceDao.findById(order.deviceId());

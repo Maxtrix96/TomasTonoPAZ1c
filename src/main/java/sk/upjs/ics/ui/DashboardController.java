@@ -40,11 +40,6 @@ import java.util.Map;
  */
 public class DashboardController {
 
-    private static final List<String> STATUS_CSS_CLASSES = List.of(
-            "status-pending", "status-diagnostics", "status-in-progress",
-            "status-waiting", "status-repaired", "status-completed", "status-cancelled"
-    );
-
     @FXML
     private Label subtitleLabel;
     @FXML
@@ -77,7 +72,7 @@ public class DashboardController {
     @FXML
     private TableColumn<Order, String> createdColumn;
     @FXML
-    private TableColumn<Order, String> priceColumn;
+    private TableColumn<Order, Double> priceColumn;
 
     private final ObservableList<Order> masterOrders = FXCollections.observableArrayList();
     private FilteredList<Order> filteredOrders;
@@ -176,14 +171,14 @@ public class DashboardController {
             @Override
             protected void updateItem(Order.OrderStatus status, boolean empty) {
                 super.updateItem(status, empty);
-                getStyleClass().removeAll(STATUS_CSS_CLASSES);
+                getStyleClass().removeAll(SessionContext.STATUS_CSS_CLASSES);
                 getStyleClass().remove("status-badge");
                 if (empty || status == null) {
                     setText(null);
                     setGraphic(null);
                 } else {
                     var badge = new Label(context.translateStatus(status));
-                    badge.getStyleClass().addAll("status-badge", statusCssClass(status));
+                    badge.getStyleClass().addAll("status-badge", SessionContext.statusCssClass(status));
                     setText(null);
                     setGraphic(badge);
                 }
@@ -193,12 +188,19 @@ public class DashboardController {
             var date = cell.getValue().dateOfCreation();
             return new SimpleStringProperty(date == null ? "-" : date.toString());
         });
-        priceColumn.setCellValueFactory(cell -> {
-            var price = cell.getValue().price();
-            String formatted = price == null
-                    ? context.text("tracking.pricePending")
-                    : String.format(Locale.US, "%.2f EUR", price);
-            return new SimpleStringProperty(formatted);
+        priceColumn.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().price()));
+        priceColumn.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Double price, boolean empty) {
+                super.updateItem(price, empty);
+                if (empty) {
+                    setText(null);
+                } else {
+                    setText(price == null
+                            ? context.text("tracking.pricePending")
+                            : String.format(Locale.US, "%.2f EUR", price));
+                }
+            }
         });
 
         ordersTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) ->
@@ -360,18 +362,6 @@ public class DashboardController {
         }
         var user = usersById.get(userId);
         return user == null ? "#" + userId : user.fullName();
-    }
-
-    private static String statusCssClass(Order.OrderStatus status) {
-        return switch (status) {
-            case PENDING -> "status-pending";
-            case DIAGNOSTICS -> "status-diagnostics";
-            case IN_PROGRESS -> "status-in-progress";
-            case WAITING_FOR_PARTS -> "status-waiting";
-            case REPAIRED -> "status-repaired";
-            case COMPLETED -> "status-completed";
-            case CANCELLED -> "status-cancelled";
-        };
     }
 
     private static void setVisibleAndManaged(javafx.scene.Node node, boolean visible) {

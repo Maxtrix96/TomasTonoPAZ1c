@@ -17,7 +17,6 @@ public abstract class UserDaoTest {
     protected static User user(String email, String firstName, String lastName, User.Role role, Long countryId) {
         return new User(
                 null,
-                "$2a$10$testhash123456789012345678901234567890123456789012",
                 firstName,
                 lastName,
                 role,
@@ -50,6 +49,7 @@ public abstract class UserDaoTest {
         assertNotNull(customCountryId);
         assertEquals("Switzerland_" + unique, userDao.findAllCountries().get(customCountryId));
         assertThrows(BadRequestException.class, () -> userDao.createCountry("Switzerland_" + unique));
+        assertThrows(BadRequestException.class, () -> userDao.createCountry("switzerland_" + unique));
         assertThrows(BadRequestException.class, () -> userDao.createCountry(" "));
 
         var email1 = "jano." + unique + "@upjs.sk";
@@ -68,22 +68,28 @@ public abstract class UserDaoTest {
 
         // dvaja walk-in zakaznici bez emailu, telefonu a hesla musia prejst
         var walkIn1 = userDao.create(new User(
-                null, null, "Karol", "Walkin1_" + unique, User.Role.CUSTOMER, true,
+                null, "Karol", "Walkin1_" + unique, User.Role.CUSTOMER, true,
                 null, null, "Hlavna", "04001", "1", "Kosice", slovakiaId
         ));
         var walkIn2 = userDao.create(new User(
-                null, null, "Eva", "Walkin2_" + unique, User.Role.CUSTOMER, true,
+                null, "Eva", "Walkin2_" + unique, User.Role.CUSTOMER, true,
                 null, null, "Hlavna", "04001", "2", "Kosice", slovakiaId
         ));
         assertNull(walkIn1.email());
-        assertNull(walkIn1.passwordHash());
+        assertNull(userDao.findPasswordHashById(walkIn1.id()));
         assertNull(walkIn1.phone());
         assertEquals(walkIn1, userDao.findById(walkIn1.id()));
         assertEquals(walkIn2, userDao.findById(walkIn2.id()));
 
-        // neplatne vstupy, duplicita emailu a neexistujuce country id
+        // overime ulozenie a zachovanie password_hash oddelene od entity User (9. prednaska)
+        String sampleHash = "$2a$10$testhash123456789012345678901234567890123456789012";
+        userDao.updatePasswordHash(created.id(), sampleHash);
+        assertEquals(sampleHash, userDao.findPasswordHashById(created.id()));
+
+        // neplatne vstupy, duplicita emailu (aj case-insensitive) a neexistujuce country id
         assertThrows(BadRequestException.class, () -> userDao.create(second.withId(99_999_999L)));
         assertThrows(BadRequestException.class, () -> userDao.create(user(email1, "Dup", "User", User.Role.CUSTOMER, slovakiaId)));
+        assertThrows(BadRequestException.class, () -> userDao.create(user(email1.toUpperCase(), "Dup2", "User", User.Role.CUSTOMER, slovakiaId)));
         assertThrows(BadRequestException.class, () -> userDao.create(user("bad." + unique + "@upjs.sk", "Bad", "Country", User.Role.CUSTOMER, 99_999_999L)));
         assertThrows(BadRequestException.class, () -> userDao.create(null));
 
@@ -91,9 +97,12 @@ public abstract class UserDaoTest {
         assertEquals(1, userDao.findByFullName("Anna", "Kovac_" + unique).size());
         assertTrue(userDao.findByRole(User.Role.TECHNICIAN).contains(second));
 
-        var renamed = created.withFirstName("Juro");
+        // update nesmie prepisat ulozeny password_hash a musi zvladnut aj zmenu volitelnych poli na null
+        var renamed = created.withFirstName("Juro").withPhone(null);
         assertEquals(renamed, userDao.update(renamed));
         assertEquals(renamed, userDao.findById(created.id()));
+        assertNull(userDao.findById(created.id()).phone());
+        assertEquals(sampleHash, userDao.findPasswordHashById(created.id()));
 
         assertThrows(BadRequestException.class, () -> userDao.update(null));
         assertThrows(BadRequestException.class, () -> userDao.update(renamed.withActive(false)));
@@ -106,6 +115,7 @@ public abstract class UserDaoTest {
 
         assertThrows(BadRequestException.class, () -> userDao.update(deactivated));
         assertThrows(BadRequestException.class, () -> userDao.update(renamed));
+        assertThrows(BadRequestException.class, () -> userDao.updatePasswordHash(created.id(), "newHash"));
 
         assertEquals(deactivated.withActive(true), userDao.reactivate(created.id()));
         assertTrue(userDao.findById(created.id()).active());

@@ -27,6 +27,7 @@ public abstract class PartDaoTest {
         assertNotNull(customTypeId);
         assertEquals("Speaker_" + unique, partDao.findAllPartTypes().get(customTypeId));
         assertThrows(BadRequestException.class, () -> partDao.createPartType("Speaker_" + unique));
+        assertThrows(BadRequestException.class, () -> partDao.createPartType("speaker_" + unique));
         assertThrows(BadRequestException.class, () -> partDao.createPartType(" "));
 
         var created = partDao.create(new Part(
@@ -62,6 +63,8 @@ public abstract class PartDaoTest {
         assertThrows(BadRequestException.class, () -> partDao.create(
                 new Part(null, existingTypeId, 50.0, "Dup", "PN-DISP-" + unique, "Kingston", 5)));
         assertThrows(BadRequestException.class, () -> partDao.create(
+                new Part(null, existingTypeId, 50.0, "DupCase", "pn-disp-" + unique, "Kingston", 5)));
+        assertThrows(BadRequestException.class, () -> partDao.create(
                 new Part(null, existingTypeId, 50.0, "Neg", "PN-NEG-" + unique, "Kingston", -1)));
         assertThrows(BadRequestException.class, () -> partDao.create(
                 new Part(null, 99_999_999L, 50.0, "BadType", "PN-BAD-" + unique, "Kingston", 1)));
@@ -83,8 +86,14 @@ public abstract class PartDaoTest {
         partDao.updatePriceInStock(created.id(), 175.00);
         assertEquals(175.00, partDao.findById(created.id()).price());
 
+        // zmena ceny spat na null musi prejst aj v PostgreSQL
+        partDao.updatePriceInStock(created.id(), null);
+        assertNull(partDao.findById(created.id()).price());
+
         assertThrows(BadRequestException.class, () -> partDao.updateAmountInStock(created.id(), -2));
         assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), -10.0));
+        assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), Double.NaN));
+        assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), Double.POSITIVE_INFINITY));
         assertThrows(NotFoundException.class, () -> partDao.updateAmountInStock(99_999_999L, 3));
         assertThrows(NotFoundException.class, () -> partDao.findByProductNumber("PN-MISSING-" + unique));
         assertThrows(UnsupportedOperationException.class, () -> partDao.findAll().clear());

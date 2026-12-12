@@ -23,6 +23,8 @@ public class MemoryUserDao implements UserDao {
     );
 
     private final Map<Long, User> users = new LinkedHashMap<>();
+    // samostatne ulozisko hashov hesiel mimo entity User (9. prednaska, slajd 25)
+    private final Map<Long, String> passwordHashes = new LinkedHashMap<>();
     private final Map<Long, String> countries = new LinkedHashMap<>();
     // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
     private final AtomicLong nextId = new AtomicLong(1);
@@ -161,6 +163,25 @@ public class MemoryUserDao implements UserDao {
     }
 
     @Override
+    public String findPasswordHashById(Long id) throws NotFoundException {
+        findById(id);
+        return passwordHashes.get(id);
+    }
+
+    @Override
+    public void updatePasswordHash(Long id, String passwordHash) throws BadRequestException, NotFoundException {
+        var existing = findById(id);
+        if (!existing.active()) {
+            throw new BadRequestException("Cannot update password for inactive user");
+        }
+        if (passwordHash == null || passwordHash.isBlank()) {
+            passwordHashes.remove(id);
+        } else {
+            passwordHashes.put(id, passwordHash);
+        }
+    }
+
+    @Override
     public Map<Long, String> findAllCountries() {
         var sorted = new LinkedHashMap<Long, String>();
         countries.entrySet().stream()
@@ -196,7 +217,7 @@ public class MemoryUserDao implements UserDao {
     }
 
     static void validateRequiredFields(User user) throws BadRequestException {
-        // passwordHash, email a phone su nepovinne (walk-in zakaznici na pobocke)
+        // email a phone su nepovinne (walk-in zakaznici na pobocke)
         if (isBlank(user.firstName())
                 || isBlank(user.lastName())
                 || user.role() == null

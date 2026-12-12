@@ -20,7 +20,7 @@ import java.util.Map;
 public class PostgresUserDao implements UserDao {
 
     private static final String BASE_SELECT = """
-            SELECT id, password_hash, first_name, last_name, role, active,
+            SELECT id, first_name, last_name, role, active,
                    email, phone, street, postal_code, house_number, city, country
             FROM users
             """;
@@ -35,31 +35,32 @@ public class PostgresUserDao implements UserDao {
     @Override
     public User create(User user) throws BadRequestException, NotFoundException {
         MemoryUserDao.validateForCreate(user);
+        ensureEmailUniqueIgnoreCase(user.email(), null);
 
         // ?::enum_role pretypuje String z Javy na PostgreSQL ENUM typ enum_role
+        // password_hash ostava NULL a nastavuje sa len cez updatePasswordHash() (9. prednaska, slajd 25)
         var query = """
                 INSERT INTO users
-                    (password_hash, first_name, last_name, role, active,
+                    (first_name, last_name, role, active,
                      email, phone, street, postal_code, house_number, city, country)
-                VALUES (?, ?, ?, ?::enum_role, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?::enum_role, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
 
         var keyHolder = new GeneratedKeyHolder();
         try {
             jdbcOperations.update(conn -> {
                 var ps = conn.prepareStatement(query, new String[]{"id"});
-                setNullableString(ps, 1, user.passwordHash());
-                ps.setString(2, user.firstName());
-                ps.setString(3, user.lastName());
-                ps.setString(4, user.role().name());
-                ps.setBoolean(5, user.active());
-                setNullableString(ps, 6, user.email());
-                setNullableString(ps, 7, user.phone());
-                ps.setString(8, user.street());
-                ps.setString(9, user.postalCode());
-                ps.setString(10, user.houseNumber());
-                ps.setString(11, user.city());
-                ps.setLong(12, user.country());
+                ps.setString(1, user.firstName());
+                ps.setString(2, user.lastName());
+                ps.setString(3, user.role().name());
+                ps.setBoolean(4, user.active());
+                setNullableString(ps, 5, user.email());
+                setNullableString(ps, 6, user.phone());
+                ps.setString(7, user.street());
+                ps.setString(8, user.postalCode());
+                ps.setString(9, user.houseNumber());
+                ps.setString(10, user.city());
+                ps.setLong(11, user.country());
                 return ps;
             }, keyHolder);
         } catch (DataIntegrityViolationException e) {
@@ -85,10 +86,12 @@ public class PostgresUserDao implements UserDao {
             throw new BadRequestException("Cannot update inactive user");
         }
         MemoryUserDao.validateRequiredFields(user);
+        ensureEmailUniqueIgnoreCase(user.email(), user.id());
 
+        // update nesiaha na password_hash, takze uprava profilu ho nemoze omylom prepisat
         var query = """
                 UPDATE users
-                SET password_hash = ?, first_name = ?, last_name = ?, role = ?::enum_role, active = ?,
+                SET first_name = ?, last_name = ?, role = ?::enum_role, active = ?,
                     email = ?, phone = ?, street = ?, postal_code = ?, house_number = ?,
                     city = ?, country = ?
                 WHERE id = ?
@@ -96,7 +99,6 @@ public class PostgresUserDao implements UserDao {
         try {
             jdbcOperations.update(
                     query,
-                    user.passwordHash(),
                     user.firstName(),
                     user.lastName(),
                     user.role().name(),
@@ -193,6 +195,32 @@ public class PostgresUserDao implements UserDao {
     }
 
     @Override
+    public String findPasswordHashById(Long id) throws NotFoundException {
+        if (id == null) {
+            throw new NotFoundException("User with id null not found");
+        }
+        try {
+            return jdbcOperations.queryForObject(
+                    "SELECT password_hash FROM users WHERE id = ?",
+                    String.class,
+                    id
+            );
+        } catch (IncorrectResultSizeDataAccessException e) {
+            throw new NotFoundException("User with id %d not found".formatted(id));
+        }
+    }
+
+    @Override
+    public void updatePasswordHash(Long id, String passwordHash) throws BadRequestException, NotFoundException {
+        var existing = findById(id);
+        if (!existing.active()) {
+            throw new BadRequestException("Cannot update password for inactive user");
+        }
+        String stored = (passwordHash == null || passwordHash.isBlank()) ? null : passwordHash;
+        jdbcOperations.update("UPDATE users SET password_hash = ? WHERE id = ?", stored, id);
+    }
+
+    @Override
     public Map<Long, String> findAllCountries() {
         var query = "SELECT id, name FROM countries ORDER BY name";
         Map<Long, String> result = new LinkedHashMap<>();
@@ -208,6 +236,14 @@ public class PostgresUserDao implements UserDao {
             throw new BadRequestException("Country name cannot be empty");
         }
         String trimmed = name.trim();
+        Integer existingCount = jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM countries WHERE LOWER(name) = LOWER(?)",
+                Integer.class,
+                trimmed
+        );
+        if (existingCount != null && existingCount > 0) {
+            throw new BadRequestException("Country '" + trimmed + "' already exists");
+        }
         var query = "INSERT INTO countries (name) VALUES (?)";
         var keyHolder = new GeneratedKeyHolder();
         try {
@@ -220,6 +256,22 @@ public class PostgresUserDao implements UserDao {
             throw new BadRequestException("Cannot create country: " + e.getMostSpecificCause().getMessage());
         }
         return keyHolder.getKey().longValue();
+    }
+
+    private void ensureEmailUniqueIgnoreCase(String email, Long excludeUserId) throws BadRequestException {
+        if (email == null) {
+            return;
+        }
+        Integer count = excludeUserId == null
+                ? jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER(?)",
+                Integer.class, email)
+                : jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM users WHERE email IS NOT NULL AND LOWER(email) = LOWER(?) AND id <> ?",
+                Integer.class, email, excludeUserId);
+        if (count != null && count > 0) {
+            throw new BadRequestException("User with email " + email + " already exists");
+        }
     }
 
     private static void setNullableString(java.sql.PreparedStatement ps, int index, String value)

@@ -1,10 +1,14 @@
 package sk.upjs.ics;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import sk.upjs.ics.ui.SessionContext;
 
 import java.io.IOException;
@@ -15,6 +19,7 @@ import java.io.IOException;
  */
 public class ShicApp extends Application {
 
+    private static final Logger logger = LoggerFactory.getLogger(ShicApp.class);
     private static Stage primaryStage;
 
     @Override
@@ -22,7 +27,19 @@ public class ShicApp extends Application {
         primaryStage = stage;
 
         // pri prvom spusteni nad prazdnou DB vytvori 4 demo ucty a ukazkove zakazky
-        DemoDataSeeder.seedIfEmpty();
+        try {
+            DemoDataSeeder.seedIfEmpty();
+        } catch (Exception e) {
+            logger.error("Failed to connect to database during startup", e);
+            var context = SessionContext.INSTANCE;
+            var alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle(context.text("error.db.title"));
+            alert.setHeaderText(context.text("error.db.header"));
+            alert.setContentText(context.text("error.db.body"));
+            alert.showAndWait();
+            Platform.exit();
+            return;
+        }
 
         stage.setMinWidth(860);
         stage.setMinHeight(580);
@@ -36,7 +53,7 @@ public class ShicApp extends Application {
     public static void loadMainLayout(String initialView) throws IOException {
         var context = SessionContext.INSTANCE;
         var loader = new FXMLLoader(
-                ShicApp.class.getResource("ShicApp.fxml"),
+                ShicApp.class.getResource("/sk/upjs/ics/ui/ShicApp.fxml"),
                 context.getBundle()
         );
         Parent rootPane = loader.load();

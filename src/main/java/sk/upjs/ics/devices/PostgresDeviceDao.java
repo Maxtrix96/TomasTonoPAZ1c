@@ -162,6 +162,14 @@ public class PostgresDeviceDao implements DeviceDao {
             throw new BadRequestException("Device type name cannot be empty");
         }
         String trimmed = name.trim();
+        Integer existingCount = jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM device_types WHERE LOWER(name) = LOWER(?)",
+                Integer.class,
+                trimmed
+        );
+        if (existingCount != null && existingCount > 0) {
+            throw new BadRequestException("Device type '" + trimmed + "' already exists");
+        }
         var query = "INSERT INTO device_types (name) VALUES (?)";
         var keyHolder = new GeneratedKeyHolder();
         try {

@@ -16,6 +16,7 @@ import sk.upjs.ics.MainLayoutController;
 import sk.upjs.ics.NotFoundException;
 import sk.upjs.ics.ShicApp;
 import sk.upjs.ics.UnauthorizedException;
+import sk.upjs.ics.users.DefaultUserService;
 import sk.upjs.ics.users.User;
 
 import java.io.IOException;
@@ -89,6 +90,16 @@ public class ProfileController {
 
     public void setMainLayoutController(MainLayoutController mainLayoutController) {
         this.mainLayoutController = mainLayoutController;
+    }
+
+    /**
+     * Zosynchronizuje ComboBox temy, ked pouzivatel klikne na tlacidlo temy v hornej liste.
+     */
+    public void syncThemeSelection() {
+        var currentTheme = SessionContext.INSTANCE.getTheme();
+        if (themeComboBox != null && themeComboBox.getValue() != currentTheme) {
+            themeComboBox.setValue(currentTheme);
+        }
     }
 
     @FXML
@@ -243,7 +254,7 @@ public class ProfileController {
 
         String firstName = firstNameField.getText().trim();
         String lastName = lastNameField.getText().trim();
-        String email = emailField.getText().trim();
+        String email = DefaultUserService.normalizeEmail(emailField.getText());
         String phone = phoneField.getText().trim();
         String street = streetField.getText().trim();
         String houseNumber = houseNumberField.getText().trim();
@@ -251,17 +262,20 @@ public class ProfileController {
         String postalCode = postalCodeField.getText().trim();
         Long countryId = countryComboBox.getValue();
 
-        if (firstName.isEmpty() || lastName.isEmpty() || email.isEmpty()
+        if (firstName.isEmpty() || lastName.isEmpty() || email == null
                 || street.isEmpty() || houseNumber.isEmpty() || city.isEmpty()
                 || postalCode.isEmpty() || countryId == null) {
             showLabel(personalErrorLabel, context.text("register.errorRequired"));
+            return;
+        }
+        if (!DefaultUserService.isValidEmail(email)) {
+            showLabel(personalErrorLabel, context.text("error.user.invalidEmail"));
             return;
         }
 
         try {
             User updated = new User(
                     current.id(),
-                    current.passwordHash(),
                     firstName,
                     lastName,
                     current.role(),

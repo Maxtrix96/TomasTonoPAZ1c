@@ -156,6 +156,7 @@ public class CreateUserController {
         dialog.setTitle(context.text("users.addCountryTitle"));
         dialog.setHeaderText(null);
         dialog.setContentText(context.text("users.addCountryPrompt"));
+        context.applyTheme(dialog);
 
         dialog.showAndWait().ifPresent(rawName -> {
             String trimmed = rawName.trim();
@@ -200,7 +201,6 @@ public class CreateUserController {
 
         try {
             var newUser = new User(
-                    null,
                     null,
                     firstName,
                     lastName,

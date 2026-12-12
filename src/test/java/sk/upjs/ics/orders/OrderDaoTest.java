@@ -30,13 +30,13 @@ public abstract class OrderDaoTest {
 
         Long countryId = userDao.findAllCountries().keySet().iterator().next();
         var customer = userDao.create(new User(
-                null, "$2a$10$hash1234567890123456789012345678901234567890123456",
+                null,
                 "Peter", "Zakaznik", User.Role.CUSTOMER, true,
                 "cust." + unique + "@upjs.sk", null,
                 "Hlavna", "04001", "10", "Kosice", countryId
         ));
         var technician = userDao.create(new User(
-                null, "$2a$10$hash1234567890123456789012345678901234567890123456",
+                null,
                 "Tomas", "Technik", User.Role.TECHNICIAN, true,
                 "tech." + unique + "@upjs.sk", "+421905123456",
                 "Trieda SNP", "04011", "22", "Kosice", countryId
@@ -124,10 +124,17 @@ public abstract class OrderDaoTest {
         assertTrue(orderDao.findByStatus(Order.OrderStatus.REPAIRED).contains(reloaded));
         assertTrue(orderDao.findAll().contains(reloaded));
 
+        // overime aj nulovanie ceny a odpriradenie technika na null (aj v PostgreSQL)
+        orderDao.setPrice(created.id(), null);
+        assertNull(orderDao.findById(created.id()).price());
+        orderDao.assignTechnician(created.id(), null);
+        assertNull(orderDao.findById(created.id()).technicianId());
+
         assertThrows(UnsupportedOperationException.class, () -> orderDao.findAll().clear());
         assertThrows(NotFoundException.class, () -> orderDao.findById(99_999_999L));
         assertThrows(NotFoundException.class, () -> orderDao.findByTrackingCode("SHIC-MISSING-" + unique));
         assertThrows(BadRequestException.class, () -> orderDao.setPrice(created.id(), -5.0));
+        assertThrows(BadRequestException.class, () -> orderDao.setPrice(created.id(), Double.NaN));
         assertThrows(BadRequestException.class, () -> orderDao.updatePartsNeeded(created.id(), Map.of(part1, 0)));
     }
 }

@@ -122,12 +122,7 @@ public class NewOrderController {
         customerComboBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(User user) {
-                if (user == null) {
-                    return "";
-                }
-                String contact = user.email() != null ? user.email()
-                        : (user.phone() != null ? user.phone() : "walk-in");
-                return user.fullName() + " (" + contact + ")";
+                return SessionContext.INSTANCE.formatCustomerDisplay(user);
             }
 
             @Override
@@ -210,6 +205,7 @@ public class NewOrderController {
         dialog.setTitle(context.text("newOrder.addDeviceTypeTitle"));
         dialog.setHeaderText(null);
         dialog.setContentText(context.text("newOrder.addDeviceTypePrompt"));
+        context.applyTheme(dialog);
 
         dialog.showAndWait().ifPresent(rawName -> {
             String trimmed = rawName.trim();
@@ -280,7 +276,7 @@ public class NewOrderController {
             return selected == null ? null : selected.id();
         }
 
-        // walk-in zakaznik bez hesla (email aj telefon su volitelne)
+        // walk-in zakaznik bez hesla (povinny je aspon telefon alebo email)
         String firstName = walkInFirstNameField.getText().trim();
         String lastName = walkInLastNameField.getText().trim();
         String email = walkInEmailField.getText().trim();

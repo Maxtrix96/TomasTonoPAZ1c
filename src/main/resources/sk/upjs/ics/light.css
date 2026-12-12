@@ -3,6 +3,8 @@
     -fx-font-size: 13px;
     -fx-background-color: #f7f5f2;
     -fx-text-fill: #1f1b18;
+    -fx-focus-color: #c2591a;
+    -fx-faint-focus-color: rgba(194, 89, 26, 0.22);
 }
 
 .header-bar {
@@ -194,6 +196,54 @@
     -fx-background-color: #ded7ce;
 }
 
+.icon-button .ikonli-font-icon {
+    -fx-icon-color: #3d3630;
+}
+
+.check-box, .radio-button {
+    -fx-text-fill: #1f1b18;
+    -fx-cursor: hand;
+}
+
+.check-box .box {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #c9bfb4;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.check-box:hover .box {
+    -fx-border-color: #c2591a;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #c2591a;
+    -fx-border-color: #c2591a;
+}
+
+.check-box:selected .mark {
+    -fx-background-color: #ffffff;
+}
+
+.radio-button .radio {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #c9bfb4;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+}
+
+.radio-button:hover .radio {
+    -fx-border-color: #c2591a;
+}
+
+.radio-button:selected .radio {
+    -fx-border-color: #c2591a;
+}
+
+.radio-button:selected .dot {
+    -fx-background-color: #c2591a;
+}
+
 .table-view {
     -fx-background-color: #ffffff;
     -fx-border-color: #e4ded6;
@@ -204,13 +254,25 @@
     -fx-selection-bar-text: #1f1b18;
 }
 
-.table-view .column-header-background {
-    -fx-background-color: #f2eee9;
+.table-view .column-header-background,
+.table-view .filler {
+    -fx-background-color: #ede7df;
+}
+
+.table-view .column-header {
+    -fx-background-color: #ede7df;
+    -fx-border-color: transparent #ded6cb #d4cabd transparent;
+    -fx-border-width: 0 1 1 0;
+    -fx-padding: 6 8 6 8;
+}
+
+.table-view .column-header:hover {
+    -fx-background-color: #e4dcd2;
 }
 
 .table-view .column-header .label {
     -fx-font-weight: bold;
-    -fx-text-fill: #3d3630;
+    -fx-text-fill: #292420;
 }
 
 .table-row-cell:selected {
@@ -222,9 +284,13 @@
 }
 
 /* ScrollBar vo svetlom rezime */
-.scroll-pane {
+.scroll-pane, .scroll-pane > .viewport {
     -fx-background-color: #f7f5f2;
     -fx-border-color: transparent;
+}
+
+.dialog-pane {
+    -fx-background-color: #f7f5f2;
 }
 
 .scroll-bar:vertical, .scroll-bar:horizontal {

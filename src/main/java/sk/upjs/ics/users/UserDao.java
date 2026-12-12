@@ -32,6 +32,17 @@ public interface UserDao {
     User reactivate(Long id) throws NotFoundException;
 
     /**
+     * Vrati BCrypt hash hesla pre daneho pouzivatela (alebo null pre walk-in zakaznika).
+     * Oddelene od entity User podla 9. prednasky (slajd 25), aby hash nelietal v GUI/kontroleroch.
+     */
+    String findPasswordHashById(Long id) throws NotFoundException;
+
+    /**
+     * Ulozi alebo zmeni BCrypt hash hesla pre daneho aktivneho pouzivatela.
+     */
+    void updatePasswordHash(Long id, String passwordHash) throws BadRequestException, NotFoundException;
+
+    /**
      * Vrati mapu vsetkych krajin (id -> nazov) z ciselnika countries zoradenu abecedne.
      */
     Map<Long, String> findAllCountries();

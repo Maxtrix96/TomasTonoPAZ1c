@@ -46,11 +46,11 @@ class OrderServiceTest {
 
         Long countryId = userDao.findAllCountries().keySet().iterator().next();
         customer = userDao.create(new User(
-                null, null, "Peter", "Zakaznik", User.Role.CUSTOMER, true,
+                null, "Peter", "Zakaznik", User.Role.CUSTOMER, true,
                 "peter@shic.sk", null, "Hlavna", "04001", "1", "Kosice", countryId
         ));
         technician = userDao.create(new User(
-                null, null, "Tono", "Technik", User.Role.TECHNICIAN, true,
+                null, "Tono", "Technik", User.Role.TECHNICIAN, true,
                 "tono@shic.sk", null, "Jesenna", "04001", "5", "Kosice", countryId
         ));
         Long deviceTypeId = deviceDao.findAllDeviceTypes().keySet().iterator().next();
@@ -83,6 +83,12 @@ class OrderServiceTest {
         var assigned = orderService.assignTechnician(created.id(), technician.id());
         assertEquals(technician.id(), assigned.technicianId());
 
+        // ak bol priradeny technik deaktivovany, stav nesmie postupit dalej bez nahradneho aktivneho technika
+        userDao.deactivate(technician.id());
+        assertThrows(BadRequestException.class,
+                () -> orderService.updateStatus(created.id(), Order.OrderStatus.IN_PROGRESS));
+        userDao.reactivate(technician.id());
+
         // prechod na REPAIRED nastavi dateOfRepair
         var repaired = orderService.updateStatus(created.id(), Order.OrderStatus.REPAIRED);
         assertEquals(Order.OrderStatus.REPAIRED, repaired.orderStatus());
@@ -93,6 +99,11 @@ class OrderServiceTest {
         var completed = orderService.updateStatus(created.id(), Order.OrderStatus.COMPLETED);
         assertEquals(LocalDate.now(), completed.dateOfCompletion());
         assertEquals(LocalDate.now().plusDays(14), completed.paymentDueDate());
+
+        // uzavretu zakazku (COMPLETED) nie je mozne menit (suciastky, cena, priradenie)
+        assertThrows(BadRequestException.class, () -> orderService.updateOrderParts(created.id(), Map.of(battery.id(), 1)));
+        assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(created.id(), 20.0));
+        assertThrows(BadRequestException.class, () -> orderService.assignTechnician(created.id(), technician.id()));
     }
 
     @Test
@@ -111,6 +122,8 @@ class OrderServiceTest {
         var priced = orderService.setPriceWithLabor(order.id(), 35.0);
         assertEquals(215.50, priced.price());
         assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), -10.0));
+        assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), Double.NaN));
+        assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), Double.POSITIVE_INFINITY));
 
         // ak znizime baterie z 2 na 1 a odoberieme SSD, kusy sa musia vratit na sklad (4 a 2)
         orderService.updateOrderParts(order.id(), Map.of(battery.id(), 1));
@@ -122,5 +135,16 @@ class OrderServiceTest {
         assertThrows(BadRequestException.class,
                 () -> orderService.updateOrderParts(order.id(), Map.of(battery.id(), 10)));
         assertEquals(4, partDao.findById(battery.id()).amountInStock());
+
+        // pri zruseni zakazky (CANCELLED) sa zostatkove suciastky musia vratit na sklad (4 -> 5) a cena sa vymaze
+        var cancelled = orderService.updateStatus(order.id(), Order.OrderStatus.CANCELLED);
+        assertEquals(Order.OrderStatus.CANCELLED, cancelled.orderStatus());
+        assertTrue(cancelled.partsNeeded().isEmpty());
+        assertNull(cancelled.price());
+        assertEquals(5, partDao.findById(battery.id()).amountInStock());
+
+        // po zruseni sa nesmu pridat dalsie suciastky ani priradit technik
+        assertThrows(BadRequestException.class, () -> orderService.updateOrderParts(order.id(), Map.of(battery.id(), 1)));
+        assertThrows(BadRequestException.class, () -> orderService.assignTechnician(order.id(), technician.id()));
     }
 }

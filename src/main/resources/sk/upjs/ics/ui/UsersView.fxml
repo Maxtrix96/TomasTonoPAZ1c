@@ -40,12 +40,13 @@
             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
         </columnResizePolicy>
         <columns>
-            <TableColumn fx:id="nameColumn" text="%users.col.name" minWidth="150.0" prefWidth="180.0"/>
-            <TableColumn fx:id="roleColumn" text="%users.col.role" minWidth="130.0" prefWidth="155.0"/>
-            <TableColumn fx:id="emailColumn" text="%users.col.email" minWidth="160.0" prefWidth="200.0"/>
+            <TableColumn fx:id="idColumn" text="%users.col.id" minWidth="55.0" prefWidth="65.0"/>
+            <TableColumn fx:id="nameColumn" text="%users.col.name" minWidth="140.0" prefWidth="170.0"/>
+            <TableColumn fx:id="roleColumn" text="%users.col.role" minWidth="125.0" prefWidth="145.0"/>
+            <TableColumn fx:id="emailColumn" text="%users.col.email" minWidth="150.0" prefWidth="185.0"/>
             <TableColumn fx:id="phoneColumn" text="%users.col.phone" minWidth="115.0" prefWidth="130.0"/>
-            <TableColumn fx:id="cityColumn" text="%users.col.city" minWidth="100.0" prefWidth="120.0"/>
-            <TableColumn fx:id="statusColumn" text="%users.col.status" minWidth="100.0" prefWidth="115.0"/>
+            <TableColumn fx:id="addressColumn" text="%users.col.address" minWidth="150.0" prefWidth="190.0"/>
+            <TableColumn fx:id="statusColumn" text="%users.col.status" minWidth="95.0" prefWidth="110.0"/>
         </columns>
     </TableView>
 </VBox>

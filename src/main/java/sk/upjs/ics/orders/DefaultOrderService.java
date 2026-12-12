@@ -1,5 +1,7 @@
 package sk.upjs.ics.orders;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.NotFoundException;
 import sk.upjs.ics.devices.DeviceDao;
@@ -25,6 +27,7 @@ import java.util.UUID;
  */
 public class DefaultOrderService implements OrderService {
 
+    private static final Logger logger = LoggerFactory.getLogger(DefaultOrderService.class);
     private static final String TRACKING_SALT = System.getProperty("TRACKING_SALT", "SHIC-PAZ1C-SALT");
     private static final int TRACKING_HEX_LENGTH = 8;
     private static final int PAYMENT_DUE_DAYS = 14;
@@ -81,7 +84,9 @@ public class DefaultOrderService implements OrderService {
 
         // z prideleneho id + customerId + soli vypocitame finalny SHA-256 tracking code
         String trackingCode = generateTrackingCode(created.id(), created.customerId());
-        return orderDao.update(created.withTrackingCode(trackingCode));
+        var saved = orderDao.update(created.withTrackingCode(trackingCode));
+        logger.info("Created order id={} code={} customerId={}", saved.id(), saved.trackingCode(), customerId);
+        return saved;
     }
 
     @Override
@@ -95,6 +100,9 @@ public class DefaultOrderService implements OrderService {
                 );
             }
         } else {
+            if (isClosedStatus(existing.orderStatus())) {
+                throw new BadRequestException("Cannot modify a closed order (" + existing.orderStatus() + ")");
+            }
             var technician = userDao.findById(technicianId);
             if (!technician.active()) {
                 throw new BadRequestException("Cannot assign inactive technician");
@@ -105,6 +113,7 @@ public class DefaultOrderService implements OrderService {
             }
         }
         orderDao.assignTechnician(orderId, technicianId);
+        logger.info("Assigned technicianId={} to order id={}", technicianId, orderId);
         return orderDao.findById(orderId);
     }
 
@@ -115,12 +124,29 @@ public class DefaultOrderService implements OrderService {
             throw new BadRequestException("Order status cannot be null");
         }
         var existing = orderDao.findById(orderId);
-        // bez priradeneho technika je mozne zostat len v PENDING alebo zakazku zrusit (CANCELLED)
-        if (newStatus != Order.OrderStatus.PENDING
-                && newStatus != Order.OrderStatus.CANCELLED
-                && existing.technicianId() == null) {
-            throw new BadRequestException("Cannot move order to " + newStatus + " without an assigned technician");
+        // bez aktivneho priradeneho technika je mozne zostat len v PENDING alebo zakazku zrusit (CANCELLED)
+        if (newStatus != Order.OrderStatus.PENDING && newStatus != Order.OrderStatus.CANCELLED) {
+            if (existing.technicianId() == null) {
+                throw new BadRequestException("Cannot move order to " + newStatus + " without an assigned technician");
+            }
+            var assignedTech = userDao.findById(existing.technicianId());
+            if (!assignedTech.active()) {
+                throw new BadRequestException(
+                        "Cannot move order to " + newStatus + " while assigned technician is inactive"
+                );
+            }
         }
+
+        // pri zruseni zakazky vratime vsetky priradene suciastky spat na sklad a vymazeme cenu
+        if (newStatus == Order.OrderStatus.CANCELLED) {
+            if (!existing.partsNeeded().isEmpty()) {
+                applyPartsUpdate(existing, Map.of());
+            }
+            if (existing.price() != null) {
+                orderDao.setPrice(orderId, null);
+            }
+        }
+
         orderDao.setOrderStatus(orderId, newStatus);
 
         LocalDate today = LocalDate.now();
@@ -138,6 +164,7 @@ public class DefaultOrderService implements OrderService {
             }
         }
 
+        logger.info("Order id={} status changed {} -> {}", orderId, existing.orderStatus(), newStatus);
         return orderDao.findById(orderId);
     }
 
@@ -145,6 +172,15 @@ public class DefaultOrderService implements OrderService {
     public Order updateOrderParts(Long orderId, Map<Long, Integer> partQuantities)
             throws BadRequestException, NotFoundException {
         var existingOrder = orderDao.findById(orderId);
+        if (isClosedStatus(existingOrder.orderStatus())) {
+            throw new BadRequestException("Cannot modify parts for a closed order (" + existingOrder.orderStatus() + ")");
+        }
+        applyPartsUpdate(existingOrder, partQuantities);
+        return orderDao.findById(orderId);
+    }
+
+    private void applyPartsUpdate(Order existingOrder, Map<Long, Integer> partQuantities)
+            throws BadRequestException, NotFoundException {
         Map<Long, Integer> desired = partQuantities == null ? Map.of() : partQuantities;
 
         for (var entry : desired.entrySet()) {
@@ -195,9 +231,8 @@ public class DefaultOrderService implements OrderService {
         for (var entry : desired.entrySet()) {
             updatedPartsNeeded.put(loadedParts.get(entry.getKey()), entry.getValue());
         }
-        orderDao.updatePartsNeeded(orderId, updatedPartsNeeded);
-
-        return orderDao.findById(orderId);
+        orderDao.updatePartsNeeded(existingOrder.id(), updatedPartsNeeded);
+        logger.info("Updated parts for order id={} (count={})", existingOrder.id(), updatedPartsNeeded.size());
     }
 
     @Override
@@ -216,12 +251,20 @@ public class DefaultOrderService implements OrderService {
     @Override
     public Order setPriceWithLabor(Long orderId, double laborCost)
             throws BadRequestException, NotFoundException {
-        if (laborCost < 0) {
+        if (!Double.isFinite(laborCost) || laborCost < 0) {
             throw new BadRequestException("Labor cost cannot be negative");
+        }
+        var existing = orderDao.findById(orderId);
+        if (isClosedStatus(existing.orderStatus())) {
+            throw new BadRequestException("Cannot modify a closed order (" + existing.orderStatus() + ")");
         }
         double total = roundToTwoDecimals(calculatePartsPrice(orderId) + laborCost);
         orderDao.setPrice(orderId, total);
         return orderDao.findById(orderId);
+    }
+
+    private static boolean isClosedStatus(Order.OrderStatus status) {
+        return status == Order.OrderStatus.CANCELLED || status == Order.OrderStatus.COMPLETED;
     }
 
     private static String generateTrackingCode(Long orderId, Long customerId) {

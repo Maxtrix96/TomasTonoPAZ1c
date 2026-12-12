@@ -246,7 +246,7 @@ public class PostgresOrderDao implements OrderDao {
 
     @Override
     public void setPrice(Long orderId, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && price < 0) {
+        if (price != null && (!Double.isFinite(price) || price < 0)) {
             throw new BadRequestException("Price must be non-negative");
         }
         findById(orderId);

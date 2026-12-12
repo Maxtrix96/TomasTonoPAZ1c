@@ -10,6 +10,7 @@ import javafx.util.StringConverter;
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.Factory;
 import sk.upjs.ics.NotFoundException;
+import sk.upjs.ics.users.DefaultUserService;
 import sk.upjs.ics.users.User;
 
 import java.util.Map;
@@ -48,6 +49,7 @@ public class EditUserController {
 
     private Map<Long, String> countries = Map.of();
     private User targetUser;
+    private boolean requiresEmail;
     private boolean saved;
 
     @FXML
@@ -77,7 +79,12 @@ public class EditUserController {
 
         roleInfoLabel.setText(user.fullName() + " (" + context.translateRole(user.role()) + ")");
         // registrovany ucet s heslom potrebuje email na prihlasenie, walk-in ho ma volitelny
-        boolean requiresEmail = user.passwordHash() != null;
+        // zistujeme priamo cez UserDao, pretoze entita User nedrzi passwordHash (9. prednaska)
+        try {
+            this.requiresEmail = Factory.INSTANCE.getUserDao().findPasswordHashById(user.id()) != null;
+        } catch (NotFoundException e) {
+            this.requiresEmail = user.role() != User.Role.CUSTOMER;
+        }
         emailLabel.setText(requiresEmail ? context.text("register.email") : context.text("users.editEmailOptional"));
 
         firstNameField.setText(user.firstName());
@@ -100,7 +107,7 @@ public class EditUserController {
 
         String firstName = firstNameField.getText().trim();
         String lastName = lastNameField.getText().trim();
-        String email = emailField.getText().trim();
+        String email = DefaultUserService.normalizeEmail(emailField.getText());
         String phone = phoneField.getText().trim();
         String street = streetField.getText().trim();
         String houseNumber = houseNumberField.getText().trim();
@@ -108,14 +115,17 @@ public class EditUserController {
         String postalCode = postalCodeField.getText().trim();
         Long countryId = countryComboBox.getValue();
 
-        boolean requiresEmail = targetUser.passwordHash() != null;
-        if (firstName.isEmpty() || lastName.isEmpty() || (requiresEmail && email.isEmpty())
+        if (firstName.isEmpty() || lastName.isEmpty() || (requiresEmail && email == null)
                 || street.isEmpty() || houseNumber.isEmpty() || city.isEmpty()
                 || postalCode.isEmpty() || countryId == null) {
             showError(context.text("register.errorRequired"));
             return;
         }
-        if (!email.isEmpty() && !email.contains("@")) {
+        if (!requiresEmail && email == null && phone.isEmpty()) {
+            showError(context.text("error.user.walkInContactRequired"));
+            return;
+        }
+        if (email != null && !DefaultUserService.isValidEmail(email)) {
             showError(context.text("error.user.invalidEmail"));
             return;
         }
@@ -123,12 +133,11 @@ public class EditUserController {
         try {
             var updated = new User(
                     targetUser.id(),
-                    targetUser.passwordHash(),
                     firstName,
                     lastName,
                     targetUser.role(),
                     targetUser.active(),
-                    email.isEmpty() ? null : email,
+                    email,
                     phone.isEmpty() ? null : phone,
                     street,
                     postalCode,

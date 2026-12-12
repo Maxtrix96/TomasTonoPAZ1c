@@ -1,5 +1,6 @@
 package sk.upjs.ics.ui;
 
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -9,6 +10,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -45,9 +47,9 @@ public class PartsController {
     @FXML
     private TableColumn<Part, String> productNumberColumn;
     @FXML
-    private TableColumn<Part, String> priceColumn;
+    private TableColumn<Part, Double> priceColumn;
     @FXML
-    private TableColumn<Part, String> stockColumn;
+    private TableColumn<Part, Integer> stockColumn;
 
     @FXML
     private VBox editorPanel;
@@ -105,14 +107,20 @@ public class PartsController {
         ));
         brandColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().partBrand()));
         productNumberColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().partProductNumber()));
-        priceColumn.setCellValueFactory(cell -> {
-            Double price = cell.getValue().price();
-            String formatted = price == null ? "-" : String.format(Locale.US, "%.2f", price);
-            return new SimpleStringProperty(formatted);
+        // ciselne typy pre spravne ciselne triedenie po kliknuti na hlavicku stlpca
+        priceColumn.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().price()));
+        priceColumn.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Double price, boolean empty) {
+                super.updateItem(price, empty);
+                if (empty) {
+                    setText(null);
+                } else {
+                    setText(price == null ? "-" : String.format(Locale.US, "%.2f", price));
+                }
+            }
         });
-        stockColumn.setCellValueFactory(cell -> new SimpleStringProperty(
-                String.valueOf(cell.getValue().amountInStock())
-        ));
+        stockColumn.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().amountInStock()));
 
         partsTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
             if (canEdit && newSel != null) {
@@ -231,6 +239,7 @@ public class PartsController {
         dialog.setTitle(context.text("parts.addTypeTitle"));
         dialog.setHeaderText(null);
         dialog.setContentText(context.text("parts.addTypePrompt"));
+        context.applyTheme(dialog);
 
         dialog.showAndWait().ifPresent(rawName -> {
             String trimmed = rawName.trim();
@@ -273,6 +282,10 @@ public class PartsController {
             return;
         }
 
+        if (price != null && !Double.isFinite(price)) {
+            showError(context.text("parts.errorInvalidNumber"));
+            return;
+        }
         if ((price != null && price < 0) || stock < 0) {
             showError(context.text("parts.errorRequired"));
             return;

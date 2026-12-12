@@ -1,6 +1,7 @@
 package sk.upjs.ics.ui;
 
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -22,6 +23,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import sk.upjs.ics.Factory;
+import sk.upjs.ics.MainLayoutController;
 import sk.upjs.ics.NotFoundException;
 import sk.upjs.ics.ShicApp;
 import sk.upjs.ics.users.User;
@@ -55,6 +57,8 @@ public class UsersController {
     @FXML
     private TableView<User> usersTable;
     @FXML
+    private TableColumn<User, Long> idColumn;
+    @FXML
     private TableColumn<User, String> nameColumn;
     @FXML
     private TableColumn<User, String> roleColumn;
@@ -63,13 +67,18 @@ public class UsersController {
     @FXML
     private TableColumn<User, String> phoneColumn;
     @FXML
-    private TableColumn<User, String> cityColumn;
+    private TableColumn<User, String> addressColumn;
     @FXML
     private TableColumn<User, Boolean> statusColumn;
 
     private final ObservableList<User> masterUsers = FXCollections.observableArrayList();
     private FilteredList<User> filteredUsers;
+    private MainLayoutController mainLayoutController;
     private boolean isAdmin;
+
+    public void setMainLayoutController(MainLayoutController mainLayoutController) {
+        this.mainLayoutController = mainLayoutController;
+    }
 
     @FXML
     void initialize() {
@@ -114,6 +123,14 @@ public class UsersController {
         var context = SessionContext.INSTANCE;
         usersTable.setPlaceholder(new Label(context.text("users.empty")));
 
+        idColumn.setCellValueFactory(cell -> new SimpleObjectProperty<>(cell.getValue().id()));
+        idColumn.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(Long id, boolean empty) {
+                super.updateItem(id, empty);
+                setText(empty || id == null ? null : "#" + id);
+            }
+        });
         nameColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().fullName()));
         roleColumn.setCellValueFactory(cell -> new SimpleStringProperty(context.translateRole(cell.getValue().role())));
         emailColumn.setCellValueFactory(cell -> new SimpleStringProperty(
@@ -122,7 +139,7 @@ public class UsersController {
         phoneColumn.setCellValueFactory(cell -> new SimpleStringProperty(
                 cell.getValue().phone() == null ? "-" : cell.getValue().phone()
         ));
-        cityColumn.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().city()));
+        addressColumn.setCellValueFactory(cell -> new SimpleStringProperty(context.formatAddress(cell.getValue())));
         statusColumn.setCellValueFactory(cell -> new SimpleBooleanProperty(cell.getValue().active()));
         statusColumn.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -178,11 +195,14 @@ public class UsersController {
             if (query.isEmpty()) {
                 return true;
             }
+            String idText = "#" + user.id();
             String fullName = user.fullName().toLowerCase(Locale.ROOT);
             String email = user.email() == null ? "" : user.email().toLowerCase(Locale.ROOT);
             String phone = user.phone() == null ? "" : user.phone().toLowerCase(Locale.ROOT);
-            String city = user.city() == null ? "" : user.city().toLowerCase(Locale.ROOT);
-            return fullName.contains(query) || email.contains(query) || phone.contains(query) || city.contains(query);
+            String address = SessionContext.INSTANCE.formatAddress(user).toLowerCase(Locale.ROOT);
+            return idText.contains(query) || String.valueOf(user.id()).equals(query)
+                    || fullName.contains(query) || email.contains(query)
+                    || phone.contains(query) || address.contains(query);
         });
     }
 
@@ -268,6 +288,9 @@ public class UsersController {
 
             if (controller.isSaved()) {
                 loadUsers();
+                if (mainLayoutController != null) {
+                    mainLayoutController.refreshHeader();
+                }
             }
         } catch (IOException e) {
             throw new RuntimeException("Failed to open edit user dialog", e);

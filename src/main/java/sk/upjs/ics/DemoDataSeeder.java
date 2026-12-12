@@ -42,22 +42,22 @@ public final class DemoDataSeeder {
 
             // 4 demo ucty pre vsetky roly (hesla sa zahashuju cez BCrypt v UserService)
             userService.register(new User(
-                    null, null, "Tomas", "Admin", User.Role.ADMIN, true,
+                    null, "Tomas", "Admin", User.Role.ADMIN, true,
                     "admin@shic.sk", "+421901000001", "Jesenna", "04001", "5", "Kosice", slovakiaId
             ), "admin123");
 
             userService.register(new User(
-                    null, null, "Lucia", "Agentova", User.Role.CUSTOMER_SERVICE_AGENT, true,
+                    null, "Lucia", "Agentova", User.Role.CUSTOMER_SERVICE_AGENT, true,
                     "agent@shic.sk", "+421901000002", "Hlavna", "04001", "12", "Kosice", slovakiaId
             ), "agent123");
 
             var tech = userService.register(new User(
-                    null, null, "Tono", "Technik", User.Role.TECHNICIAN, true,
+                    null, "Tono", "Technik", User.Role.TECHNICIAN, true,
                     "tech@shic.sk", "+421901000003", "Trieda SNP", "04011", "18", "Kosice", slovakiaId
             ), "tech123");
 
             var customer = userService.register(new User(
-                    null, null, "Peter", "Zakaznik", User.Role.CUSTOMER, true,
+                    null, "Peter", "Zakaznik", User.Role.CUSTOMER, true,
                     "customer@shic.sk", "+421901000004", "Mlynska", "04001", "8", "Kosice", slovakiaId
             ), "customer123");
 

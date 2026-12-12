@@ -1,9 +1,12 @@
 package sk.upjs.ics.ui;
 
 import javafx.scene.Scene;
+import javafx.scene.control.Dialog;
+import sk.upjs.ics.ShicApp;
 import sk.upjs.ics.orders.Order;
 import sk.upjs.ics.users.User;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.ResourceBundle;
@@ -36,6 +39,10 @@ public enum SessionContext {
 
     private static final String BUNDLE_BASE_NAME = "sk.upjs.ics.messages";
     private static final String CHRISTMAS_CSS_PATH = "/sk/upjs/ics/christmas.css";
+    public static final List<String> STATUS_CSS_CLASSES = List.of(
+            "status-pending", "status-diagnostics", "status-in-progress",
+            "status-waiting", "status-repaired", "status-completed", "status-cancelled"
+    );
 
     private User currentUser;
     private Locale locale;
@@ -68,6 +75,7 @@ public enum SessionContext {
 
     public void logout() {
         this.currentUser = null;
+        this.lastTrackedCode = null;
     }
 
     public String getLastTrackedCode() {
@@ -117,12 +125,54 @@ public enum SessionContext {
         return status == null ? "" : text("status." + status.name());
     }
 
+    public static String statusCssClass(Order.OrderStatus status) {
+        if (status == null) {
+            return "";
+        }
+        return switch (status) {
+            case PENDING -> "status-pending";
+            case DIAGNOSTICS -> "status-diagnostics";
+            case IN_PROGRESS -> "status-in-progress";
+            case WAITING_FOR_PARTS -> "status-waiting";
+            case REPAIRED -> "status-repaired";
+            case COMPLETED -> "status-completed";
+            case CANCELLED -> "status-cancelled";
+        };
+    }
+
     public String translateServiceType(Order.TypeOfService type) {
         return type == null ? "" : text("service." + type.name());
     }
 
     public String translateRole(User.Role role) {
         return role == null ? "" : text("role." + role.name());
+    }
+
+    /**
+     * Jednoznacne formatovanie zakaznika pre ComboBox a detail (odlisenie menovcov cez ID, kontakt a adresu).
+     */
+    public String formatCustomerDisplay(User user) {
+        if (user == null) {
+            return "";
+        }
+        String contact = user.email() != null ? user.email()
+                : (user.phone() != null ? user.phone() : "walk-in");
+        String address = formatAddress(user);
+        return user.fullName() + " (#" + user.id() + ") - " + contact
+                + (address.isBlank() ? "" : " | " + address);
+    }
+
+    public String formatAddress(User user) {
+        if (user == null) {
+            return "";
+        }
+        String streetPart = ((user.street() == null ? "" : user.street()) + " "
+                + (user.houseNumber() == null ? "" : user.houseNumber())).trim();
+        String cityPart = user.city() == null ? "" : user.city().trim();
+        if (streetPart.isEmpty()) {
+            return cityPart;
+        }
+        return cityPart.isEmpty() ? streetPart : streetPart + ", " + cityPart;
     }
 
     /**
@@ -139,6 +189,9 @@ public enum SessionContext {
         if (lower.contains("cannot unassign technician")) {
             return text("error.order.cannotUnassign");
         }
+        if (lower.contains("assigned technician is inactive")) {
+            return text("error.order.assignedTechnicianInactive");
+        }
         if (lower.contains("inactive technician")) {
             return text("error.order.inactiveTechnician");
         }
@@ -147,6 +200,12 @@ public enum SessionContext {
         }
         if (lower.contains("inactive customer")) {
             return text("error.order.inactiveCustomer");
+        }
+        if (lower.contains("closed order")) {
+            return text("error.order.closedState");
+        }
+        if (lower.contains("at least a phone number or an email")) {
+            return text("error.user.walkInContactRequired");
         }
         if (lower.contains("valid email is required")) {
             return text("error.user.invalidEmail");
@@ -208,6 +267,23 @@ public enum SessionContext {
         if (scene == null) {
             return;
         }
+        applyStylesheets(scene.getStylesheets());
+    }
+
+    /**
+     * Aplikuje aktualnu temu a owner okno aj na JavaFX dialogy (TextInputDialog, Alert).
+     */
+    public void applyTheme(Dialog<?> dialog) {
+        if (dialog == null) {
+            return;
+        }
+        if (ShicApp.getPrimaryStage() != null && dialog.getOwner() == null) {
+            dialog.initOwner(ShicApp.getPrimaryStage());
+        }
+        applyStylesheets(dialog.getDialogPane().getStylesheets());
+    }
+
+    private void applyStylesheets(javafx.collections.ObservableList<String> stylesheets) {
         var baseUrl = Objects.requireNonNull(
                 getClass().getResource(theme.getStylesheetPath()),
                 "Missing stylesheet: " + theme.getStylesheetPath()
@@ -217,9 +293,9 @@ public enum SessionContext {
                     getClass().getResource(CHRISTMAS_CSS_PATH),
                     "Missing stylesheet: " + CHRISTMAS_CSS_PATH
             );
-            scene.getStylesheets().setAll(baseUrl.toExternalForm(), christmasUrl.toExternalForm());
+            stylesheets.setAll(baseUrl.toExternalForm(), christmasUrl.toExternalForm());
         } else {
-            scene.getStylesheets().setAll(baseUrl.toExternalForm());
+            stylesheets.setAll(baseUrl.toExternalForm());
         }
     }
 }

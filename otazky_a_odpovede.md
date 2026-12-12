@@ -312,3 +312,69 @@ Stručný prehľad tried pridaných v 3. kroku GUI:
 * **Úprava údajov používateľa (`EditUserView.fxml` + `EditUserController.java`):**
   * `ADMIN` môže cez obrazovku *Používatelia* (tlačidlo *Upraviť údaje* alebo dvojklik) upraviť meno, priezvisko, email, telefón a adresu komukoľvek.
   * `CUSTOMER_SERVICE_AGENT` vidí v *Používateľoch* iba zákazníkov (`CUSTOMER`, bez zakladania a deaktivácie) a vie im upraviť kontaktné údaje a adresu.
+
+
+---
+
+## 18. Na čo slúži `logback.xml` a ako funguje logovanie (SLF4J + Logback)?
+
+**Prečo sme ho pridali?**
+V projekte používame **SLF4J** (jednotné logovacie rozhranie v Jave – napr. `LoggerFactory.getLogger(DemoDataSeeder.class)`) a pod ním implementáciu **Logback** (`logback-classic` v `pom.xml`). Keď Logback nenájde v `src/main/resources/` konfiguračný súbor `logback.xml`, prepne sa do predvoleného režimu `DEBUG` pre úplne všetko — vtedy knižnice ako Spring `JdbcTemplate`, `HikariCP` či `Testcontainers` vypisujú do konzoly stovky interných `DEBUG` riadkov.
+
+**Čo robí náš `src/main/resources/logback.xml` riadok po riadku:**
+```xml
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="sk.upjs.ics" level="INFO"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>
+```
+* **`<appender>` (`ConsoleAppender`):** Určuje, **kam** sa logy zapisujú – tu do štandardného výstupu (konzoly). Keby sme ich chceli ukladať aj do súboru, pridali by sme `FileAppender` alebo `RollingFileAppender`.
+* **`<encoder>` a `<pattern>`:** Určuje **formát** každého riadku logu:
+  * `%d{HH:mm:ss.SSS}` – presný čas,
+  * `%-5level` – úroveň správy zarovnaná na 5 znakov (`INFO `, `WARN `, `ERROR`),
+  * `%logger{36}` – názov triedy skrátený na max. 36 znakov,
+  * `%msg%n` – samotný text správy a zalomenie riadku.
+* **`<logger name="sk.upjs.ics" level="INFO"/>`:** Pre náš vlastný kód v balíčku `sk.upjs.ics` vypisujeme všetko od úrovne `INFO` vyššie (`INFO`, `WARN`, `ERROR`) – napríklad výpis vygenerovaných demo tracking kódov z `DemoDataSeeder`.
+* **`<root level="WARN">`:** Predvolená úroveň pre všetky ostatné triedy a externé knižnice (Spring, HikariCP, Testcontainers, Docker) je `WARN`, takže konzola ostane čistá a zobrazí len prípadné varovania alebo chyby.
+* **Úrovne logovania (od najpodrobnejšej po najvážnejšiu):** `TRACE` → `DEBUG` → `INFO` → `WARN` → `ERROR`.
+
+---
+
+## 19. Čo robí JavaFX `Spinner`, kde ho používame a prečo sa hodnota bez Enteru neuloží?
+
+* **Čo je `Spinner`:** Vstupný prvok v JavaFX na výber čísla pomocou šípok hore/dole (`[ 1 ▲▼ ]`). V našom kóde je nastavený na celé čísla v rozsahu `1` až `999` (`SpinnerValueFactory.IntegerSpinnerValueFactory(1, 999, 1)`).
+* **Kde ho používame:** Na jedinom mieste v aplikácii – v modálnom okne **Detail zákazky** (`OrderDetailView.fxml`), v sekcii **Potrebné súčiastky (sklad)** pri popise **„Ks:“**, hneď vedľa výberu súčiastky a tlačidla *Pridať / Nastaviť*. Technik alebo admin ním zadáva počet kusov vybranej súčiastky pre danú zákazku.
+  ```xml
+  <Spinner fx:id="quantitySpinner" prefWidth="85.0" minWidth="-Infinity" editable="true"/>
+  ```
+* **Prečo sa ručne napísané číslo bez Enteru neuloží:**
+  * Keď má `Spinner` zapnuté `editable="true"`, používateľ môže číslo nielen naklikať šípkami, ale aj prepísať klávesnicou do vnútorného `TextField`u (editora).
+  * V JavaFX sa však text z editora **neprenesie do `quantitySpinner.getValue()`**, kým používateľ nestlačí **Enter**.
+  * Ak teda niekto prepíše `1` na `3` a rovno klikne na *Pridať / Nastaviť*, `OrderDetailController.onAddPartClicked()` zavolá `quantitySpinner.getValue()`, ktoré stále vráti starú hodnotu `1` (a pri zadaní neplatného textu typu `"abc"` hrozí `NumberFormatException`).
+  * **Riešenie:** pred čítaním hodnoty v `onAddPartClicked()` bezpečne spracovať text priamo z `quantitySpinner.getEditor().getText()` (cez `Integer.parseInt` s overením rozsahu `1–999`).
+
+---
+
+## 20. Prečo sme vybrali `passwordHash` z entity `User` (9. prednáška, slajd 25)?
+
+Na 9. prednáške (slajd 25) je výslovné upozornenie: **heslo ani jeho hash nepatria ako atribút do entity `User`**, pretože entita `User` putuje naprieč celou aplikáciou (kontroléry, tabuľky, `SessionContext`, prípadne REST/JSON), čím vzniká riziko nechceného úniku alebo prepísania hashu pri bežnom `update()`.
+
+* **Ako sme to spravili:**
+  * V databáze tabuľka `users` stĺpec `password_hash` stále má (`init.sql` sme nemenili), ale Java record `User` ho už neobsahuje.
+  * V `UserDao` (`MemoryUserDao` aj `PostgresUserDao`) pribudli dve špecializované metódy:
+    ```java
+    String findPasswordHashById(Long id) throws NotFoundException;
+    void updatePasswordHash(Long id, String passwordHash) throws BadRequestException, NotFoundException;
+    ```
+  * `PostgresUserDao.update(user)` aktualizuje len meno, kontakty a adresu — stĺpca `password_hash` sa vôbec nedotýka.
+  * S hashom pracuje výlučne `DefaultUserService` (pri registrácii, prihlásení a zmene hesla) a v `EditUserController` iba overíme `findPasswordHashById(id) != null`, aby sme rozlíšili registrovaný účet od walk-in zákazníka.
+  * Zároveň `DefaultUserService` a `DefaultOrderService` logujú cez SLF4J len technické identifikátory (`id`, `role`, `trackingCode`, stav) — **nikdy mená, emaily ani heslá** (10. prednáška, slajd 15).

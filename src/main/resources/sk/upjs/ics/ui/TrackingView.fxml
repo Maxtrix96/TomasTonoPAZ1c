@@ -90,7 +90,6 @@
                                 <Button text="%nav.register" onAction="#onOpenRegisterClicked" styleClass="secondary-button" />
                             </children>
                         </HBox>
-                        <Label text="%tracking.demoHint" styleClass="muted-label" wrapText="true" />
                     </children>
                 </VBox>
                     </children>

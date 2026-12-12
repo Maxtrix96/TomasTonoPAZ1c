@@ -143,7 +143,7 @@ public class MemoryOrderDao implements OrderDao {
 
     @Override
     public void setPrice(Long orderId, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && price < 0) {
+        if (price != null && (!Double.isFinite(price) || price < 0)) {
             throw new BadRequestException("Price must be non-negative");
         }
         var existing = findById(orderId);
@@ -219,7 +219,7 @@ public class MemoryOrderDao implements OrderDao {
                 || order.dateOfCreation() == null
                 || order.typeOfService() == null
                 || order.trackingCode() == null || order.trackingCode().isBlank()
-                || (order.price() != null && order.price() < 0)) {
+                || (order.price() != null && (!Double.isFinite(order.price()) || order.price() < 0))) {
             throw new BadRequestException("Order is missing required fields or has invalid price");
         }
         validatePartsNeeded(order.partsNeeded());

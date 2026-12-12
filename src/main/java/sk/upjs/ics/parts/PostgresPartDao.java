@@ -35,6 +35,7 @@ public class PostgresPartDao implements PartDao {
     @Override
     public Part create(Part part) throws BadRequestException {
         MemoryPartDao.validateForCreate(part);
+        ensureProductNumberUniqueIgnoreCase(part.partProductNumber(), null);
 
         var query = """
                 INSERT INTO parts
@@ -83,6 +84,7 @@ public class PostgresPartDao implements PartDao {
         }
         findById(part.id());
         MemoryPartDao.validateRequiredFields(part);
+        ensureProductNumberUniqueIgnoreCase(part.partProductNumber(), part.id());
 
         var query = """
                 UPDATE parts
@@ -171,7 +173,7 @@ public class PostgresPartDao implements PartDao {
 
     @Override
     public void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && price < 0) {
+        if (price != null && (!Double.isFinite(price) || price < 0)) {
             throw new BadRequestException("Price must be non-negative");
         }
         findById(id);
@@ -203,6 +205,14 @@ public class PostgresPartDao implements PartDao {
             throw new BadRequestException("Part type name cannot be empty");
         }
         String trimmed = name.trim();
+        Integer existingCount = jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM part_types WHERE LOWER(name) = LOWER(?)",
+                Integer.class,
+                trimmed
+        );
+        if (existingCount != null && existingCount > 0) {
+            throw new BadRequestException("Part type '" + trimmed + "' already exists");
+        }
         var query = "INSERT INTO part_types (name) VALUES (?)";
         var keyHolder = new GeneratedKeyHolder();
         try {
@@ -215,5 +225,19 @@ public class PostgresPartDao implements PartDao {
             throw new BadRequestException("Cannot create part type: " + e.getMostSpecificCause().getMessage());
         }
         return keyHolder.getKey().longValue();
+    }
+
+    private void ensureProductNumberUniqueIgnoreCase(String productNumber, Long excludePartId)
+            throws BadRequestException {
+        Integer count = excludePartId == null
+                ? jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM parts WHERE LOWER(part_product_number) = LOWER(?)",
+                Integer.class, productNumber)
+                : jdbcOperations.queryForObject(
+                "SELECT COUNT(*) FROM parts WHERE LOWER(part_product_number) = LOWER(?) AND id <> ?",
+                Integer.class, productNumber, excludePartId);
+        if (count != null && count > 0) {
+            throw new BadRequestException("Part with product number " + productNumber + " already exists");
+        }
     }
 }

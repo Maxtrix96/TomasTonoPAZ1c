@@ -128,7 +128,7 @@ public class MemoryPartDao implements PartDao {
 
     @Override
     public void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && price < 0) {
+        if (price != null && (!Double.isFinite(price) || price < 0)) {
             throw new BadRequestException("Price must be non-negative");
         }
         var existing = findById(id);
@@ -178,7 +178,7 @@ public class MemoryPartDao implements PartDao {
                 || isBlank(part.partBrand())
                 || part.amountInStock() == null
                 || part.amountInStock() < 0
-                || (part.price() != null && part.price() < 0)) {
+                || (part.price() != null && (!Double.isFinite(part.price()) || part.price() < 0))) {
             throw new BadRequestException("Part is missing required fields or has invalid numeric values");
         }
     }

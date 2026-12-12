@@ -143,7 +143,6 @@ public class RegisterController {
         var phone = phoneField.getText();
         var newUser = new User(
                 null,
-                null,
                 firstNameField.getText().trim(),
                 lastNameField.getText().trim(),
                 User.Role.CUSTOMER,

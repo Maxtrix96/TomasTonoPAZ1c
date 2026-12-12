@@ -103,3 +103,24 @@ Dnes sme spravili celé **JavaFX GUI** rozdelené do 3 krokov — aplikácia je 
 1. Úprava farebnej palety v `light.css` a `dark.css` (menej generická modrá) + vyčistenie `.gitignore` (`target/`, `*.iml`).
 2. Prejsť si spolu kód a `otazky_a_odpovede.md`, aby sme tomu obaja rozumeli na obhajobu.
 3. Voliteľne (ak ostane čas): **REST server + `Rest*Dao`** a kompletné finálne pretestovanie na čistej DB (`docker compose down -v && docker compose up -d && mvn test && mvn clean javafx:run`).
+
+---
+
+# Deň 3 – 12. 12. 2026 (Dizajn Copper Workshop, finálny audit a doladenie pred obhajobou)
+
+Rozhodli sme sa **nerobiť REST server** (približne +1000 riadkov kódu navyše len za +2 body a zbytočné riziko pri obhajobe; projekt má už teraz cca 25–27 bodov bez RESTu, pričom minimum je 16 b). Namiesto toho sme urobili kompletnú kontrolu a doladenie celej aplikácie:
+
+## 1. Vzhľad, témy a responzivita
+* **Farebná paleta Copper Workshop (`light.css` a `dark.css`):** vlastná medeno-teplá téma, nastylované scrollbary v oboch režimoch, ploché hlavičky tabuliek, ostrý kontrast označeného riadku, pevná šírka tlačidiel oka (`.icon-button`) aj prepínača témy (`.theme-toggle-button`), svetlá farba ikoniek oka v tmavom režime (`.icon-button .ikonli-font-icon`), nastylované šípky `Spinnera` a tmavé `+` dialógy (`TextInputDialog`).
+* **Vianočný easter egg (`christmas.css`):** prepínateľný v nastaveniach profilu (*Klasický (Copper)* vs. *Vianočný*) so zlatou vločkou v hlavičke.
+* **Layout a scaling:** centrovanie kariet pri vyššom Windows scalingu, zalomenie hlavičky cez `FlowPane` + `HBox` prilepený napravo, presun `ShicApp.fxml` do `ui/` a zmazanie starého `Header.fxml`.
+
+## 2. Nové funkcie a opravy z finálneho auditu
+* **Walk-in zákazníci a správa účtov:** pri zakladaní walk-in zákazníka je voliteľný email, ale vyžaduje sa aspoň telefón alebo email; na rozlíšenie menovcov sa zobrazuje `#ID` a adresa v `UsersView` aj v ComboBoxoch; pribudlo okno `EditUserView` (Admin upravuje všetkých, Agent len zákazníkov).
+* **Bezpečnosť podľa 9. a 10. prednášky:** `passwordHash` bol vybratý z entity `User` do samostatných metód `UserDao.findPasswordHashById` / `updatePasswordHash`; doplnený `logback.xml` a čisté `INFO`/`WARN` logy v servisoch (len ID-čka, žiadne osobné údaje); odstránené plaintext demo heslá z verejnej obrazovky `TrackingView` (presunuté do `README.md`).
+* **Opravené biznis a UX bugy:**
+  * zamknutie úprav súčiastok/ceny a prevzatia pri `CANCELLED` / `COMPLETED` (pri `CANCELLED` sa vrátia súčiastky na sklad a vymaže cena),
+  * správne poradie ukladania v `OrderDetailController` (aj pre neaktívneho technika) a bezpečný commit `Spinnera` bez stlačenia Enter,
+  * ochrana proti heslu zo samých medzier, neplatnému emailu, `NaN`/`Infinity` cenám a case-insensitive duplicitám v PostgreSQL,
+  * farebný status badge na `TrackingView`, mazanie `lastTrackedCode` pri odhlásení, synchronizácia `themeComboBox` v `ProfileView`, číselné triedenie stĺpcov (`Cena`, `Sklad`, `#ID`), preklad `ks`/`pcs` a prehľadný `Alert` pri štarte bez bežiaceho Dockeru.
+* **Testy a hygiena:** doplnené `null`-update a edge-case testy v `*DaoTest` a `*ServiceTest`, nový `README.md`, upravený `autori.md`, `<maven.compiler.release>21</maven.compiler.release>` v `pom.xml`, odsledované `.idea/` a `shic.iml` v Gite.

@@ -27,6 +27,7 @@ public abstract class DeviceDaoTest {
         assertNotNull(customTypeId);
         assertEquals("Smartwatch_" + unique, deviceDao.findAllDeviceTypes().get(customTypeId));
         assertThrows(BadRequestException.class, () -> deviceDao.createDeviceType("Smartwatch_" + unique));
+        assertThrows(BadRequestException.class, () -> deviceDao.createDeviceType("smartwatch_" + unique));
         assertThrows(BadRequestException.class, () -> deviceDao.createDeviceType("   "));
 
         var created = deviceDao.create(new Device(
