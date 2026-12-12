@@ -29,12 +29,20 @@ public enum SessionContext {
         }
     }
 
+    public enum StylePack {
+        CLASSIC,
+        CHRISTMAS
+    }
+
     private static final String BUNDLE_BASE_NAME = "sk.upjs.ics.messages";
+    private static final String CHRISTMAS_CSS_PATH = "/sk/upjs/ics/christmas.css";
 
     private User currentUser;
     private Locale locale;
     private ResourceBundle bundle;
     private Theme theme = Theme.LIGHT;
+    private StylePack stylePack = StylePack.CLASSIC;
+    private String lastTrackedCode;
 
     SessionContext() {
         // automaticky vyber jazyka podla systemu, s fallbackom na anglictinu
@@ -60,6 +68,14 @@ public enum SessionContext {
 
     public void logout() {
         this.currentUser = null;
+    }
+
+    public String getLastTrackedCode() {
+        return lastTrackedCode;
+    }
+
+    public void setLastTrackedCode(String lastTrackedCode) {
+        this.lastTrackedCode = lastTrackedCode;
     }
 
     public boolean canManageAllLookups() {
@@ -177,17 +193,33 @@ public enum SessionContext {
         this.theme = (this.theme == Theme.LIGHT) ? Theme.DARK : Theme.LIGHT;
     }
 
+    public StylePack getStylePack() {
+        return stylePack;
+    }
+
+    public void setStylePack(StylePack stylePack) {
+        this.stylePack = Objects.requireNonNull(stylePack);
+    }
+
     /**
-     * Aplikuje aktualny CSS subor (light.css alebo dark.css) na danu scenu.
+     * Aplikuje aktualny CSS subor (light.css alebo dark.css) a volitelne vianocny overlay na danu scenu.
      */
     public void applyTheme(Scene scene) {
         if (scene == null) {
             return;
         }
-        var url = Objects.requireNonNull(
+        var baseUrl = Objects.requireNonNull(
                 getClass().getResource(theme.getStylesheetPath()),
                 "Missing stylesheet: " + theme.getStylesheetPath()
         );
-        scene.getStylesheets().setAll(url.toExternalForm());
+        if (stylePack == StylePack.CHRISTMAS) {
+            var christmasUrl = Objects.requireNonNull(
+                    getClass().getResource(CHRISTMAS_CSS_PATH),
+                    "Missing stylesheet: " + CHRISTMAS_CSS_PATH
+            );
+            scene.getStylesheets().setAll(baseUrl.toExternalForm(), christmasUrl.toExternalForm());
+        } else {
+            scene.getStylesheets().setAll(baseUrl.toExternalForm());
+        }
     }
 }

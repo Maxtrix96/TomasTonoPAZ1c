@@ -16,16 +16,18 @@
     <HBox alignment="CENTER_LEFT" spacing="12.0">
         <VBox spacing="4.0" HBox.hgrow="ALWAYS">
             <Label text="%users.title" styleClass="title-label"/>
-            <Label text="%users.subtitle" styleClass="subtitle-label" wrapText="true"/>
+            <Label fx:id="subtitleLabel" text="%users.subtitle" styleClass="subtitle-label" wrapText="true"/>
         </VBox>
         <Button text="%dashboard.refresh" onAction="#onRefreshClicked" styleClass="secondary-button"/>
-        <Button text="%users.newUser" onAction="#onNewUserClicked" styleClass="primary-button"/>
+        <Button fx:id="newUserButton" text="%users.newUser" onAction="#onNewUserClicked" styleClass="primary-button"/>
     </HBox>
 
     <!-- Filtre a akcie -->
     <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="card">
         <TextField fx:id="searchField" promptText="%users.searchPrompt" HBox.hgrow="ALWAYS"/>
         <ComboBox fx:id="roleFilterComboBox" prefWidth="200.0"/>
+        <Button fx:id="editUserButton" text="%users.editUser" onAction="#onEditUserClicked"
+                styleClass="primary-button" disable="true" minWidth="-Infinity"/>
         <Button fx:id="toggleActiveButton" text="%users.toggleActive" onAction="#onToggleActiveClicked"
                 styleClass="secondary-button" disable="true" minWidth="-Infinity"/>
     </HBox>

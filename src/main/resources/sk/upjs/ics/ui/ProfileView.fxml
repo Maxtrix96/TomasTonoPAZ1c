@@ -145,8 +145,9 @@
 
                 <GridPane hgap="12.0" vgap="10.0">
                     <columnConstraints>
-                        <ColumnConstraints percentWidth="50.0"/>
-                        <ColumnConstraints percentWidth="50.0"/>
+                        <ColumnConstraints percentWidth="33.3"/>
+                        <ColumnConstraints percentWidth="33.3"/>
+                        <ColumnConstraints percentWidth="33.4"/>
                     </columnConstraints>
 
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0">
@@ -157,6 +158,11 @@
                     <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
                         <Label text="%profile.theme" styleClass="field-label"/>
                         <ComboBox fx:id="themeComboBox" maxWidth="Infinity"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="2">
+                        <Label text="%profile.stylePack" styleClass="field-label"/>
+                        <ComboBox fx:id="stylePackComboBox" maxWidth="Infinity"/>
                     </VBox>
                 </GridPane>
             </VBox>

@@ -7,8 +7,11 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
+import org.kordamp.ikonli.fontawesome6.FontAwesomeSolid;
+import org.kordamp.ikonli.javafx.FontIcon;
 import sk.upjs.ics.ui.DashboardController;
 import sk.upjs.ics.ui.LoginController;
 import sk.upjs.ics.ui.ProfileController;
@@ -26,6 +29,9 @@ public class MainLayoutController {
 
     @FXML
     private StackPane contentContainer;
+
+    @FXML
+    private Label brandLabel;
 
     @FXML
     private Button trackingNavButton;
@@ -136,7 +142,9 @@ public class MainLayoutController {
                 && (user.role() == User.Role.ADMIN
                 || user.role() == User.Role.TECHNICIAN
                 || user.role() == User.Role.CUSTOMER_SERVICE_AGENT));
-        setVisibleAndManaged(usersNavButton, loggedIn && user.role() == User.Role.ADMIN);
+        // obrazovku Pouzivatelia vidi ADMIN (vsetci) aj AGENT (len zakaznici na upravu udajov)
+        setVisibleAndManaged(usersNavButton, loggedIn
+                && (user.role() == User.Role.ADMIN || user.role() == User.Role.CUSTOMER_SERVICE_AGENT));
         setVisibleAndManaged(profileNavButton, loggedIn);
 
         setVisibleAndManaged(userBadgeLabel, loggedIn);
@@ -146,6 +154,16 @@ public class MainLayoutController {
 
         if (loggedIn) {
             userBadgeLabel.setText(user.fullName() + " (" + context.translateRole(user.role()) + ")");
+        }
+
+        if (brandLabel != null) {
+            if (context.getStylePack() == SessionContext.StylePack.CHRISTMAS) {
+                var snowflake = FontIcon.of(FontAwesomeSolid.SNOWFLAKE, 15, Color.web("#facc15"));
+                brandLabel.setGraphic(snowflake);
+                brandLabel.setGraphicTextGap(7);
+            } else {
+                brandLabel.setGraphic(null);
+            }
         }
 
         themeButton.setText(context.getTheme() == SessionContext.Theme.LIGHT

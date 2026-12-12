@@ -15,6 +15,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.stage.Modality;
@@ -30,14 +31,22 @@ import java.util.Locale;
 import java.util.Objects;
 
 /**
- * Kontroler spravy pouzivatelov (dostupne len pre rolu ADMIN).
+ * Kontroler spravy pouzivatelov:
+ * ADMIN vidi vsetkych pouzivatelov (vytvaranie, uprava, aktivacia/deaktivacia),
+ * CUSTOMER_SERVICE_AGENT vidi iba zakaznikov a moze im upravit kontaktne udaje a adresu.
  */
 public class UsersController {
 
     @FXML
+    private Label subtitleLabel;
+    @FXML
+    private Button newUserButton;
+    @FXML
     private TextField searchField;
     @FXML
     private ComboBox<User.Role> roleFilterComboBox;
+    @FXML
+    private Button editUserButton;
     @FXML
     private Button toggleActiveButton;
     @FXML
@@ -60,9 +69,20 @@ public class UsersController {
 
     private final ObservableList<User> masterUsers = FXCollections.observableArrayList();
     private FilteredList<User> filteredUsers;
+    private boolean isAdmin;
 
     @FXML
     void initialize() {
+        var current = SessionContext.INSTANCE.getCurrentUser();
+        isAdmin = current != null && current.role() == User.Role.ADMIN;
+
+        if (!isAdmin) {
+            subtitleLabel.setText(SessionContext.INSTANCE.text("users.subtitle.agent"));
+            setVisibleAndManaged(newUserButton, false);
+            setVisibleAndManaged(toggleActiveButton, false);
+            setVisibleAndManaged(roleFilterComboBox, false);
+        }
+
         configureRoleFilter();
         configureTable();
         configureFiltering();
@@ -120,8 +140,21 @@ public class UsersController {
             }
         });
 
-        usersTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) ->
-                toggleActiveButton.setDisable(newSel == null));
+        usersTable.getSelectionModel().selectedItemProperty().addListener((obs, oldSel, newSel) -> {
+            toggleActiveButton.setDisable(newSel == null);
+            editUserButton.setDisable(newSel == null);
+        });
+
+        // dvojklik na riadok rovno otvori upravu udajov
+        usersTable.setRowFactory(tv -> {
+            var row = new TableRow<User>();
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !row.isEmpty()) {
+                    openEditUserDialog(row.getItem());
+                }
+            });
+            return row;
+        });
     }
 
     private void configureFiltering() {
@@ -155,7 +188,8 @@ public class UsersController {
 
     private void loadUsers() {
         hideError();
-        masterUsers.setAll(Factory.INSTANCE.getUserDao().findAll());
+        var userDao = Factory.INSTANCE.getUserDao();
+        masterUsers.setAll(isAdmin ? userDao.findAll() : userDao.findByRole(User.Role.CUSTOMER));
         applyFilters();
     }
 
@@ -197,6 +231,50 @@ public class UsersController {
     }
 
     @FXML
+    void onEditUserClicked() {
+        var selected = usersTable.getSelectionModel().getSelectedItem();
+        if (selected != null) {
+            openEditUserDialog(selected);
+        }
+    }
+
+    private void openEditUserDialog(User user) {
+        hideError();
+        var context = SessionContext.INSTANCE;
+        if (!user.active()) {
+            showError(context.text("users.errorEditInactive"));
+            return;
+        }
+        try {
+            var loader = new FXMLLoader(
+                    getClass().getResource("/sk/upjs/ics/ui/EditUserView.fxml"),
+                    context.getBundle()
+            );
+            Parent pane = loader.load();
+            EditUserController controller = loader.getController();
+            controller.setUser(user);
+
+            var stage = new Stage();
+            stage.initOwner(ShicApp.getPrimaryStage());
+            stage.initModality(Modality.APPLICATION_MODAL);
+            stage.setTitle(context.text("users.editTitle"));
+            stage.setMinWidth(460);
+            stage.setMinHeight(460);
+
+            var scene = new Scene(pane, 500, 490);
+            context.applyTheme(scene);
+            stage.setScene(scene);
+            stage.showAndWait();
+
+            if (controller.isSaved()) {
+                loadUsers();
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to open edit user dialog", e);
+        }
+    }
+
+    @FXML
     void onToggleActiveClicked() {
         hideError();
         var selected = usersTable.getSelectionModel().getSelectedItem();
@@ -231,5 +309,10 @@ public class UsersController {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
         errorLabel.setManaged(true);
+    }
+
+    private static void setVisibleAndManaged(javafx.scene.Node node, boolean visible) {
+        node.setVisible(visible);
+        node.setManaged(visible);
     }
 }

@@ -39,19 +39,19 @@
                             <ColumnConstraints hgrow="ALWAYS"/>
                         </columnConstraints>
 
-                        <Label text="%detail.customer" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <Label text="%detail.customer" styleClass="field-label" wrapText="true" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
                         <Label fx:id="customerValueLabel" wrapText="true" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
 
-                        <Label text="%detail.device" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <Label text="%detail.device" styleClass="field-label" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
                         <Label fx:id="deviceValueLabel" wrapText="true" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
 
-                        <Label text="%detail.serviceType" styleClass="field-label" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
-                        <Label fx:id="serviceTypeValueLabel" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                        <Label text="%detail.serviceType" styleClass="field-label" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <Label fx:id="serviceTypeValueLabel" wrapText="true" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
 
-                        <Label text="%detail.problem" styleClass="field-label" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                        <Label text="%detail.problem" styleClass="field-label" wrapText="true" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
                         <Label fx:id="problemValueLabel" wrapText="true" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
 
-                        <Label text="%detail.dates" styleClass="field-label" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                        <Label text="%detail.dates" styleClass="field-label" wrapText="true" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
                         <Label fx:id="datesValueLabel" wrapText="true" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
                     </GridPane>
                 </VBox>

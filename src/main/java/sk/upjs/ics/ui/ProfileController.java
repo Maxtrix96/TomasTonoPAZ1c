@@ -77,6 +77,8 @@ public class ProfileController {
     private ComboBox<String> languageComboBox;
     @FXML
     private ComboBox<SessionContext.Theme> themeComboBox;
+    @FXML
+    private ComboBox<SessionContext.StylePack> stylePackComboBox;
 
     private Map<Long, String> countries = Map.of();
     private MainLayoutController mainLayoutController;
@@ -195,6 +197,34 @@ public class ProfileController {
             if (newVal != null && newVal != oldVal) {
                 context.setTheme(newVal);
                 context.applyTheme(themeComboBox.getScene());
+                if (mainLayoutController != null) {
+                    mainLayoutController.refreshHeader();
+                }
+            }
+        });
+
+        stylePackComboBox.setItems(FXCollections.observableArrayList(SessionContext.StylePack.values()));
+        stylePackComboBox.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(SessionContext.StylePack pack) {
+                if (pack == null) {
+                    return "";
+                }
+                return pack == SessionContext.StylePack.CLASSIC
+                        ? context.text("profile.styleClassic")
+                        : context.text("profile.styleChristmas");
+            }
+
+            @Override
+            public SessionContext.StylePack fromString(String string) {
+                return null;
+            }
+        });
+        stylePackComboBox.setValue(context.getStylePack());
+        stylePackComboBox.valueProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal != null && newVal != oldVal) {
+                context.setStylePack(newVal);
+                context.applyTheme(stylePackComboBox.getScene());
                 if (mainLayoutController != null) {
                     mainLayoutController.refreshHeader();
                 }

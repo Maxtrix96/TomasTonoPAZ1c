@@ -74,6 +74,13 @@ public class TrackingController {
             sampleCodesLabel.setVisible(false);
             sampleCodesLabel.setManaged(false);
         }
+
+        // pri prepnuti jazyka zachovame naposledy vyhladanu zakazku otvorenu
+        String savedCode = SessionContext.INSTANCE.getLastTrackedCode();
+        if (savedCode != null && !savedCode.isBlank()) {
+            trackingCodeField.setText(savedCode);
+            onSearchClicked();
+        }
     }
 
     @FXML
@@ -82,15 +89,18 @@ public class TrackingController {
         String code = trackingCodeField.getText() == null ? "" : trackingCodeField.getText().trim();
 
         if (code.isBlank()) {
+            context.setLastTrackedCode(null);
             showError(context.text("tracking.enterCode"));
             return;
         }
 
         try {
             var order = orderDao.findByTrackingCode(code);
+            context.setLastTrackedCode(order.trackingCode());
             hideError();
             displayOrder(order);
         } catch (NotFoundException e) {
+            context.setLastTrackedCode(null);
             resultCard.setVisible(false);
             resultCard.setManaged(false);
             showError(context.text("tracking.notFound"));

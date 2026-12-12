@@ -306,3 +306,9 @@ Stručný prehľad tried pridaných v 3. kroku GUI:
 * **Lokalizácia chýb zo servisov (`SessionContext.translateError(Exception e)`):**
   * Servisy a DAO hádžu výnimky s technickými anglickými správami (vhodné pre logy, unit testy aj prípadný REST).
   * V GUI všetky kontroléry posielajú výnimku cez `SessionContext.INSTANCE.translateError(e)`, ktorá známe chyby (stav bez technika, odobratie technika, málo kusov na sklade, krátke heslo, nesprávne staré heslo, duplicitný email / produktové číslo / položka číselníka) preloží do SK/EN cez `ResourceBundle` a pre nečakané chyby vráti pôvodný text ako zálohu.
+* **Farebná paleta Copper Workshop, ScrollBar a vianočný režim (`light.css`, `dark.css`, `christmas.css`):**
+  * Svetlý aj tmavý režim používajú vlastnú paletu *Copper Workshop* vrátane nastylovaného `.scroll-bar` (v tmavom režime tmavý antracitový posuvník).
+  * Vianočný easter egg (`SessionContext.StylePack.CHRISTMAS`) funguje ako druhý doplnkový stylesheet `christmas.css` pridaný za `light.css` alebo `dark.css` v `SessionContext.applyTheme(scene)` — prepisuje len akcentové farby (ihličnatá zelená lišta, červené tlačidlá, zlatý akcent + vločka z Ikonli pri názve aplikácie) bez duplikovania CSS, takže funguje v Light aj Dark móde.
+* **Úprava údajov používateľa (`EditUserView.fxml` + `EditUserController.java`):**
+  * `ADMIN` môže cez obrazovku *Používatelia* (tlačidlo *Upraviť údaje* alebo dvojklik) upraviť meno, priezvisko, email, telefón a adresu komukoľvek.
+  * `CUSTOMER_SERVICE_AGENT` vidí v *Používateľoch* iba zákazníkov (`CUSTOMER`, bez zakladania a deaktivácie) a vie im upraviť kontaktné údaje a adresu.
