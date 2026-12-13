@@ -180,7 +180,7 @@
     -fx-prompt-text-fill: #7d7369;
 }
 
-.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused {
+.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused, .spinner:focused {
     -fx-border-color: #d97236;
 }
 
@@ -320,15 +320,35 @@
     -fx-background-color: #161412;
 }
 
+.spinner {
+    -fx-background-color: #161412;
+    -fx-border-color: #453e38;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 0;
+}
+
 .spinner .text-field {
     -fx-background-color: #161412;
+    -fx-border-color: transparent;
+    -fx-background-radius: 5 0 0 5;
     -fx-text-fill: #faf7f4;
 }
 
-.spinner .increment-arrow-button,
+.spinner .increment-arrow-button {
+    -fx-background-color: #302b27;
+    -fx-background-radius: 0 5 0 0;
+    -fx-border-color: transparent transparent #453e38 #453e38;
+    -fx-border-width: 0 0 1 1;
+    -fx-cursor: hand;
+}
+
 .spinner .decrement-arrow-button {
     -fx-background-color: #302b27;
-    -fx-border-color: #453e38;
+    -fx-background-radius: 0 0 5 0;
+    -fx-border-color: transparent transparent transparent #453e38;
+    -fx-border-width: 0 0 0 1;
+    -fx-cursor: hand;
 }
 
 .spinner .increment-arrow-button:hover,

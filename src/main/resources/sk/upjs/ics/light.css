@@ -174,8 +174,49 @@
     -fx-text-fill: #1f1b18;
 }
 
-.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused {
+.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused, .spinner:focused {
     -fx-border-color: #c2591a;
+}
+
+.spinner {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #d4ccc2;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 0;
+}
+
+.spinner .text-field {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent;
+    -fx-background-radius: 5 0 0 5;
+    -fx-text-fill: #1f1b18;
+}
+
+.spinner .increment-arrow-button {
+    -fx-background-color: #ece7e1;
+    -fx-background-radius: 0 5 0 0;
+    -fx-border-color: transparent transparent #d4ccc2 #d4ccc2;
+    -fx-border-width: 0 0 1 1;
+    -fx-cursor: hand;
+}
+
+.spinner .decrement-arrow-button {
+    -fx-background-color: #ece7e1;
+    -fx-background-radius: 0 0 5 0;
+    -fx-border-color: transparent transparent transparent #d4ccc2;
+    -fx-border-width: 0 0 0 1;
+    -fx-cursor: hand;
+}
+
+.spinner .increment-arrow-button:hover,
+.spinner .decrement-arrow-button:hover {
+    -fx-background-color: #ded7ce;
+}
+
+.spinner .increment-arrow,
+.spinner .decrement-arrow {
+    -fx-background-color: #3d3630;
 }
 
 .icon-button {

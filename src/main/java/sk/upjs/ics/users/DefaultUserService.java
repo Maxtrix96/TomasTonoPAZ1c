@@ -47,7 +47,7 @@ public class DefaultUserService implements UserService {
 
         var created = userDao.create(userToCreate);
         userDao.updatePasswordHash(created.id(), passwordHash);
-        logger.info("Registered new user id={} role={}", created.id(), created.role());
+        logger.info("Registered new user id={}", created.id());
         return created;
     }
 
@@ -117,7 +117,7 @@ public class DefaultUserService implements UserService {
             throw new UnauthorizedException("Invalid email or password");
         }
 
-        logger.info("Authenticated user id={} role={}", user.id(), user.role());
+        logger.info("Authenticated user id={}", user.id());
         return user;
     }
 

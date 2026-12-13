@@ -40,7 +40,7 @@
     -fx-background-color: #991b1b;
 }
 
-.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused {
+.text-field:focused, .password-field:focused, .combo-box:focused, .text-area:focused, .spinner:focused {
     -fx-border-color: #d4a017;
 }
 

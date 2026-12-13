@@ -377,4 +377,4 @@ Na 9. prednáške (slajd 25) je výslovné upozornenie: **heslo ani jeho hash ne
     ```
   * `PostgresUserDao.update(user)` aktualizuje len meno, kontakty a adresu — stĺpca `password_hash` sa vôbec nedotýka.
   * S hashom pracuje výlučne `DefaultUserService` (pri registrácii, prihlásení a zmene hesla) a v `EditUserController` iba overíme `findPasswordHashById(id) != null`, aby sme rozlíšili registrovaný účet od walk-in zákazníka.
-  * Zároveň `DefaultUserService` a `DefaultOrderService` logujú cez SLF4J len technické identifikátory (`id`, `role`, `trackingCode`, stav) — **nikdy mená, emaily ani heslá** (10. prednáška, slajd 15).
+  * Zároveň `DefaultUserService` a `DefaultOrderService` logujú cez SLF4J len technické identifikátory (`id`, `trackingCode`, stav) — **nikdy mená, emaily, roly ani heslá** (10. prednáška, slajd 15).
