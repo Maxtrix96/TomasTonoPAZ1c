@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="sk.upjs.ics.ui.CreateUserController">
+    <content>
+        <VBox spacing="12.0" styleClass="page-container">
+            <Label text="%users.createHeading" styleClass="title-label"/>
+
+            <GridPane hgap="10.0" vgap="10.0">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50.0"/>
+                    <ColumnConstraints percentWidth="50.0"/>
+                </columnConstraints>
+
+                <VBox spacing="4.0" GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                    <Label text="%users.role" styleClass="field-label"/>
+                    <ComboBox fx:id="roleComboBox" maxWidth="Infinity"/>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                    <Label text="%register.firstName" styleClass="field-label"/>
+                    <TextField fx:id="firstNameField"/>
+                </VBox>
+                <VBox spacing="4.0" GridPane.rowIndex="1" GridPane.columnIndex="1">
+                    <Label text="%register.lastName" styleClass="field-label"/>
+                    <TextField fx:id="lastNameField"/>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                    <Label text="%register.email" styleClass="field-label"/>
+                    <TextField fx:id="emailField"/>
+                </VBox>
+                <VBox spacing="4.0" GridPane.rowIndex="2" GridPane.columnIndex="1">
+                    <Label text="%register.phone" styleClass="field-label"/>
+                    <TextField fx:id="phoneField"/>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="0">
+                    <Label text="%register.password" styleClass="field-label"/>
+                    <HBox alignment="CENTER_LEFT" spacing="6.0">
+                        <StackPane HBox.hgrow="ALWAYS">
+                            <PasswordField fx:id="passwordField"/>
+                            <TextField fx:id="visiblePasswordField" visible="false" managed="false"/>
+                        </StackPane>
+                        <Button fx:id="togglePasswordButton" onAction="#onTogglePasswordClicked"
+                                styleClass="icon-button" focusTraversable="false"/>
+                    </HBox>
+                </VBox>
+                <VBox spacing="4.0" GridPane.rowIndex="3" GridPane.columnIndex="1">
+                    <Label text="%register.confirmPassword" styleClass="field-label"/>
+                    <HBox alignment="CENTER_LEFT" spacing="6.0">
+                        <StackPane HBox.hgrow="ALWAYS">
+                            <PasswordField fx:id="confirmPasswordField"/>
+                            <TextField fx:id="visibleConfirmPasswordField" visible="false" managed="false"/>
+                        </StackPane>
+                        <Button fx:id="toggleConfirmPasswordButton" onAction="#onToggleConfirmPasswordClicked"
+                                styleClass="icon-button" focusTraversable="false"/>
+                    </HBox>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="4" GridPane.columnIndex="0">
+                    <Label text="%register.street" styleClass="field-label"/>
+                    <TextField fx:id="streetField"/>
+                </VBox>
+                <VBox spacing="4.0" GridPane.rowIndex="4" GridPane.columnIndex="1">
+                    <Label text="%register.houseNumber" styleClass="field-label"/>
+                    <TextField fx:id="houseNumberField"/>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="5" GridPane.columnIndex="0">
+                    <Label text="%register.city" styleClass="field-label"/>
+                    <TextField fx:id="cityField"/>
+                </VBox>
+                <VBox spacing="4.0" GridPane.rowIndex="5" GridPane.columnIndex="1">
+                    <Label text="%register.postalCode" styleClass="field-label"/>
+                    <TextField fx:id="postalCodeField"/>
+                </VBox>
+
+                <VBox spacing="4.0" GridPane.rowIndex="6" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                    <Label text="%register.country" styleClass="field-label"/>
+                    <HBox spacing="6.0">
+                        <ComboBox fx:id="countryComboBox" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                        <Button fx:id="addCountryButton" text="+" onAction="#onAddCountryClicked"
+                                styleClass="secondary-button" minWidth="-Infinity"/>
+                    </HBox>
+                </VBox>
+            </GridPane>
+
+            <Label fx:id="errorLabel" styleClass="error-label" wrapText="true" visible="false" managed="false"/>
+
+            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                <Button text="%register.cancel" onAction="#onCancelClicked" styleClass="secondary-button"/>
+                <Button text="%users.createSubmit" onAction="#onCreateClicked" styleClass="primary-button" defaultButton="true"/>
+            </HBox>
+        </VBox>
+    </content>
+</ScrollPane>

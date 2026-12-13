@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Vystup logov do konzoly v prehladnom formate: cas, uroven, trieda a sprava -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- Nas projekt loguje od urovne INFO (napr. DemoDataSeeder vypise demo tracking kody) -->
+    <logger name="sk.upjs.ics" level="INFO"/>
+
+    <!-- Externej kniznici (Spring JDBC, HikariCP, Testcontainers, Docker) staci WARN -->
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

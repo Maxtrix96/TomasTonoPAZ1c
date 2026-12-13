@@ -24,4 +24,10 @@ hs_err_pid*
 replay_pid*
 /codex_context.txt
 /cviko_vzor/
-/nebezpecny kod.sql
+/_podklady/
+/_agent_poznamky.md
+
+# Maven build output & IntelliJ project files
+/target/
+/.idea/
+*.iml

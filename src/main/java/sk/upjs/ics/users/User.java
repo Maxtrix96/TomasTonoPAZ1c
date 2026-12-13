@@ -1,41 +1,31 @@
 package sk.upjs.ics.users;
 
-
 import lombok.With;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+/**
+ * Pouzivatel systemu (zakaznik, technik, agent alebo admin).
+ * country je id z ciselnikovej tabulky countries.
+ * email a phone mozu byt null (napr. walk-in zakaznik vytvoreny na pobocke).
+ * Podla 9. prednasky (slajd 25) entita User nedrzi password_hash - hash spravuje iba UserDao/UserService.
+ */
 @With
 public record User(
         Long id,
-        String passwordHash,   // TODO(Doriesit hesla)
         String firstName,
         String lastName,
         Role role,
         boolean active,
         String email,
         String phone,
-        String street, // TEXT NOT NULL
-        String postalCode, // TEXT NOT NULL
-        String houseNumber, // TEXT NOT NULL
-        String city, // TEXT NOT NULL
-        Integer country // INTEGER NOT NULL - ciselnik
+        String street,
+        String postalCode,
+        String houseNumber,
+        String city,
+        Long country
 ) {
-
-    public User(Long id, String passwordHash, String firstName, String lastName, Role role, boolean active, String email, String phone, String street, String postalCode, String houseNumber, String city, Integer country) {
-        this.id = id;
-        this.passwordHash = passwordHash;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.role = role;
-        this.active = active;
-        this.email = email;
-        this.phone = phone;
-        this.street = street;
-        this.postalCode = postalCode;
-        this.houseNumber = houseNumber;
-        this.city = city;
-        this.country = country;
-    }
-
     public enum Role {
         CUSTOMER_SERVICE_AGENT,
         TECHNICIAN,
@@ -43,6 +33,32 @@ public record User(
         CUSTOMER
     }
 
+    public String fullName() {
+        return firstName + " " + lastName;
+    }
 
+    /**
+     * Nacitanie pouzivatela z riadku ResultSetu (bez password_hash).
+     * Prefix sa pouziva pri JOIN dotazoch (inak staci "").
+     */
+    public static User fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new User(
+                id,
+                rs.getString(prefix + "first_name"),
+                rs.getString(prefix + "last_name"),
+                Role.valueOf(rs.getString(prefix + "role")),
+                rs.getBoolean(prefix + "active"),
+                rs.getString(prefix + "email"),
+                rs.getString(prefix + "phone"),
+                rs.getString(prefix + "street"),
+                rs.getString(prefix + "postal_code"),
+                rs.getString(prefix + "house_number"),
+                rs.getString(prefix + "city"),
+                rs.getLong(prefix + "country")
+        );
+    }
 }
-

@@ -1,18 +1,37 @@
 package sk.upjs.ics.devices;
 
-public record Device(
-        Long id, // BIGINT NOT NULL PK
-        Integer typeOfDevice, // INTEGER NOT NULL - ciselnik
-        String brand, // TEXT NOT NULL
-        String model, // TEXT NOT NULL
-        String product_number // TEXT NOT NULL
-) {
+import lombok.With;
 
-    public Device(Long id, Integer typeOfDevice, String brand, String model, String product_number) {
-        this.id = id;
-        this.typeOfDevice = typeOfDevice;
-        this.brand = brand;
-        this.model = model;
-        this.product_number = product_number;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+/**
+ * Zariadenie odovzdane do servisu.
+ * typeOfDevice je id z ciselnikovej tabulky device_types.
+ */
+@With
+public record Device(
+        Long id,
+        Long typeOfDevice,
+        String brand,
+        String model,
+        String productNumber
+) {
+    /**
+     * Nacitanie zariadenia z riadku ResultSetu.
+     * Prefix sa hodi pri JOIN dotazoch (inak staci "").
+     */
+    public static Device fromResultSet(ResultSet rs, String prefix) throws SQLException {
+        long id = rs.getLong(prefix + "id");
+        if (rs.wasNull()) {
+            return null;
+        }
+        return new Device(
+                id,
+                rs.getLong(prefix + "type"),
+                rs.getString(prefix + "brand"),
+                rs.getString(prefix + "model"),
+                rs.getString(prefix + "product_number")
+        );
     }
 }
