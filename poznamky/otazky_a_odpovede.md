@@ -52,11 +52,16 @@ VALUES (..., ?::enum_role, ...)
 
 ---
 
-## 4. HikariCP (`HikariDataSource`): na čo slúži?
+## 4. HikariCP (`HikariDataSource`): čo je connection pool a na čo slúži?
 
-* Podmienky PAZ1c vyžadujú pre SQL body **používanie interného connection poolu**.
-* Na rozdiel od `MysqlDataSource` na cvičení, základný PostgreSQL `PGSimpleDataSource` nerobí connection pooling (pre každý dotaz otvára nové sieťové spojenie).
-* **HikariCP** je štandardný Java connection pool (používa ho ako predvolený aj Spring Boot). V `Factory.java` drží pool otvorených spojení (max 10) a `JdbcTemplate` si ich pri každom SQL dotaze len rýchlo požičia a vráti.
+* **Čo je spojenie s databázou?** Zakaždým, keď Java posiela SQL dotaz do PostgreSQL (`localhost:5433`), musí si otvoriť sieťové TCP spojenie, prihlásiť sa (`shic`/`shic`) a PostgreSQL preň vyhradí proces a pamäť. Toto nadväzovanie spojenia je oveľa pomalšie než samotný `SELECT`.
+* **Príklad zo života (telefónne linky do skladu):**
+  * **Bez connection poolu (obyčajný `PGSimpleDataSource`):** Pri každom jednom dotaze (napr. otvorenie Dashboardu robí 4 dotazy za sebou) by si musel natiahnuť novú telefónnu linku, predstaviť sa heslom, položiť jednu otázku a celú linku znova zrušiť.
+  * **S connection poolom (`HikariCP`):** Máš pripravený **„bazén“ (zásobník) už otvorených a prihlásených liniek** (u nás max 10 cez `setMaximumPoolSize(10)`). Keď `JdbcTemplate` robí SQL dotaz, za mikrosekundy si jednu voľnú linku **požičia**, vykoná dotaz a linku **vráti späť do bazéna** (nezatvára ju). Ak príde viac dotazov naraz než 10, zvyšné krátko počkajú v rade a databázu nikdy nezahltia.
+* **Kde to je v kóde a prečo práve HikariCP:**
+  * Podmienky PAZ1c (`kontext.txt`) vyžadujú pre SQL body **používanie interného connection poolu**. Základný PostgreSQL `PGSimpleDataSource` pool nemá.
+  * **HikariCP** je najpoužívanejší Java connection pool (používa ho ako predvolený aj Spring Boot). V `Factory.java` (`getJdbcOperations()`) vytvoríme `HikariDataSource` a odovzdáme ho do `JdbcTemplate`, ktorý požičiavanie a vracanie spojení rieši automaticky.
+  * Pri zatvorení aplikácie `ShicApp.stop()` zavolá `Factory.INSTANCE.closeDataSource()`, čím všetky otvorené spojenia v poole slušne zatvorí.
 * *Poznámka k IntelliJ:* Po úprave `pom.xml` treba v IntelliJ kliknúť na **Maven -> Reload All Maven Projects** (`Ctrl + Shift + O`), aby IDE stiahlo a rozpoznalo novú knižnicu.
 
 ---
