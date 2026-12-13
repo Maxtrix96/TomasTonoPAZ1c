@@ -16,6 +16,9 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class MemoryOrderDao implements OrderDao {
 
+    // horna hranica pre PostgreSQL DECIMAL(10,2)
+    public static final double MAX_PRICE = 99_999_999.99;
+
     private final Map<Long, Order> orders = new LinkedHashMap<>();
     // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
     private final AtomicLong nextId = new AtomicLong(1);
@@ -143,8 +146,8 @@ public class MemoryOrderDao implements OrderDao {
 
     @Override
     public void setPrice(Long orderId, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && (!Double.isFinite(price) || price < 0)) {
-            throw new BadRequestException("Price must be non-negative");
+        if (price != null && (!Double.isFinite(price) || price < 0 || price > MAX_PRICE)) {
+            throw new BadRequestException("Price must be between 0 and " + MAX_PRICE);
         }
         var existing = findById(orderId);
         orders.put(orderId, existing.withPrice(price));
@@ -219,7 +222,7 @@ public class MemoryOrderDao implements OrderDao {
                 || order.dateOfCreation() == null
                 || order.typeOfService() == null
                 || order.trackingCode() == null || order.trackingCode().isBlank()
-                || (order.price() != null && (!Double.isFinite(order.price()) || order.price() < 0))) {
+                || (order.price() != null && (!Double.isFinite(order.price()) || order.price() < 0 || order.price() > MAX_PRICE))) {
             throw new BadRequestException("Order is missing required fields or has invalid price");
         }
         validatePartsNeeded(order.partsNeeded());

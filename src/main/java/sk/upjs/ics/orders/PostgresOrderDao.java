@@ -246,15 +246,19 @@ public class PostgresOrderDao implements OrderDao {
 
     @Override
     public void setPrice(Long orderId, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && (!Double.isFinite(price) || price < 0)) {
-            throw new BadRequestException("Price must be non-negative");
+        if (price != null && (!Double.isFinite(price) || price < 0 || price > MemoryOrderDao.MAX_PRICE)) {
+            throw new BadRequestException("Price must be between 0 and " + MemoryOrderDao.MAX_PRICE);
         }
         findById(orderId);
-        jdbcOperations.update(
-                "UPDATE orders SET price = ? WHERE id = ?",
-                price == null ? null : BigDecimal.valueOf(price),
-                orderId
-        );
+        try {
+            jdbcOperations.update(
+                    "UPDATE orders SET price = ? WHERE id = ?",
+                    price == null ? null : BigDecimal.valueOf(price),
+                    orderId
+            );
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException("Cannot update order price: " + e.getMostSpecificCause().getMessage());
+        }
     }
 
     @Override

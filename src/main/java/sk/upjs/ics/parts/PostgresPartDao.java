@@ -173,15 +173,19 @@ public class PostgresPartDao implements PartDao {
 
     @Override
     public void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && (!Double.isFinite(price) || price < 0)) {
-            throw new BadRequestException("Price must be non-negative");
+        if (price != null && (!Double.isFinite(price) || price < 0 || price > MemoryPartDao.MAX_PRICE)) {
+            throw new BadRequestException("Price must be between 0 and " + MemoryPartDao.MAX_PRICE);
         }
         findById(id);
-        jdbcOperations.update(
-                "UPDATE parts SET price = ? WHERE id = ?",
-                price == null ? null : BigDecimal.valueOf(price),
-                id
-        );
+        try {
+            jdbcOperations.update(
+                    "UPDATE parts SET price = ? WHERE id = ?",
+                    price == null ? null : BigDecimal.valueOf(price),
+                    id
+            );
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException("Cannot update part price: " + e.getMostSpecificCause().getMessage());
+        }
     }
 
     @Override

@@ -124,6 +124,7 @@ class OrderServiceTest {
         assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), -10.0));
         assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), Double.NaN));
         assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), Double.POSITIVE_INFINITY));
+        assertThrows(BadRequestException.class, () -> orderService.setPriceWithLabor(order.id(), 100_000_000.00));
 
         // ak znizime baterie z 2 na 1 a odoberieme SSD, kusy sa musia vratit na sklad (4 a 2)
         orderService.updateOrderParts(order.id(), Map.of(battery.id(), 1));

@@ -345,6 +345,10 @@
     -fx-background-color: #211e1b;
 }
 
+.dialog-pane .header-panel {
+    -fx-background-color: #161412;
+}
+
 .dialog-pane .label {
     -fx-text-fill: #f0eae4;
 }

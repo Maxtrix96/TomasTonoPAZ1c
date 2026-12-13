@@ -251,14 +251,17 @@ public class DefaultOrderService implements OrderService {
     @Override
     public Order setPriceWithLabor(Long orderId, double laborCost)
             throws BadRequestException, NotFoundException {
-        if (!Double.isFinite(laborCost) || laborCost < 0) {
-            throw new BadRequestException("Labor cost cannot be negative");
+        if (!Double.isFinite(laborCost) || laborCost < 0 || laborCost > MemoryOrderDao.MAX_PRICE) {
+            throw new BadRequestException("Price must be between 0 and " + MemoryOrderDao.MAX_PRICE);
         }
         var existing = orderDao.findById(orderId);
         if (isClosedStatus(existing.orderStatus())) {
             throw new BadRequestException("Cannot modify a closed order (" + existing.orderStatus() + ")");
         }
         double total = roundToTwoDecimals(calculatePartsPrice(orderId) + laborCost);
+        if (total > MemoryOrderDao.MAX_PRICE) {
+            throw new BadRequestException("Price must be between 0 and " + MemoryOrderDao.MAX_PRICE);
+        }
         orderDao.setPrice(orderId, total);
         return orderDao.findById(orderId);
     }

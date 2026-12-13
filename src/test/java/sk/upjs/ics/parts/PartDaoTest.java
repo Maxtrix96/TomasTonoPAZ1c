@@ -94,6 +94,7 @@ public abstract class PartDaoTest {
         assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), -10.0));
         assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), Double.NaN));
         assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), Double.POSITIVE_INFINITY));
+        assertThrows(BadRequestException.class, () -> partDao.updatePriceInStock(created.id(), 100_000_000.00));
         assertThrows(NotFoundException.class, () -> partDao.updateAmountInStock(99_999_999L, 3));
         assertThrows(NotFoundException.class, () -> partDao.findByProductNumber("PN-MISSING-" + unique));
         assertThrows(UnsupportedOperationException.class, () -> partDao.findAll().clear());

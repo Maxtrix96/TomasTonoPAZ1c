@@ -204,6 +204,9 @@ public enum SessionContext {
         if (lower.contains("closed order")) {
             return text("error.order.closedState");
         }
+        if (lower.contains("price must be between") || lower.contains("numeric field overflow")) {
+            return text("error.priceOutOfRange");
+        }
         if (lower.contains("at least a phone number or an email")) {
             return text("error.user.walkInContactRequired");
         }

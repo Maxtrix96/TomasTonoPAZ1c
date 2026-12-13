@@ -135,6 +135,7 @@ public abstract class OrderDaoTest {
         assertThrows(NotFoundException.class, () -> orderDao.findByTrackingCode("SHIC-MISSING-" + unique));
         assertThrows(BadRequestException.class, () -> orderDao.setPrice(created.id(), -5.0));
         assertThrows(BadRequestException.class, () -> orderDao.setPrice(created.id(), Double.NaN));
+        assertThrows(BadRequestException.class, () -> orderDao.setPrice(created.id(), 100_000_000.00));
         assertThrows(BadRequestException.class, () -> orderDao.updatePartsNeeded(created.id(), Map.of(part1, 0)));
     }
 }

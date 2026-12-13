@@ -20,6 +20,7 @@ import javafx.util.StringConverter;
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.Factory;
 import sk.upjs.ics.NotFoundException;
+import sk.upjs.ics.parts.MemoryPartDao;
 import sk.upjs.ics.parts.Part;
 
 import java.util.Locale;
@@ -282,12 +283,9 @@ public class PartsController {
             return;
         }
 
-        if (price != null && !Double.isFinite(price)) {
+        if ((price != null && (!Double.isFinite(price) || price < 0 || price > MemoryPartDao.MAX_PRICE))
+                || stock < 0) {
             showError(context.text("parts.errorInvalidNumber"));
-            return;
-        }
-        if ((price != null && price < 0) || stock < 0) {
-            showError(context.text("parts.errorRequired"));
             return;
         }
 
@@ -320,6 +318,9 @@ public class PartsController {
     void onRefreshClicked() {
         loadPartTypes(partTypeComboBox.getValue());
         loadParts();
+        if (canEdit) {
+            onClearFormClicked();
+        }
     }
 
     private void clearMessages() {

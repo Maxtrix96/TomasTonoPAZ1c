@@ -14,6 +14,9 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class MemoryPartDao implements PartDao {
 
+    // horna hranica pre PostgreSQL DECIMAL(10,2)
+    public static final double MAX_PRICE = 99_999_999.99;
+
     private final Map<Long, Part> parts = new LinkedHashMap<>();
     private final Map<Long, String> partTypes = new LinkedHashMap<>();
     // AtomicLong je thread-safe pocitadlo na generovanie ID v pamati (namiesto DB auto-incrementu)
@@ -128,8 +131,8 @@ public class MemoryPartDao implements PartDao {
 
     @Override
     public void updatePriceInStock(Long id, Double price) throws BadRequestException, NotFoundException {
-        if (price != null && (!Double.isFinite(price) || price < 0)) {
-            throw new BadRequestException("Price must be non-negative");
+        if (price != null && (!Double.isFinite(price) || price < 0 || price > MAX_PRICE)) {
+            throw new BadRequestException("Price must be between 0 and " + MAX_PRICE);
         }
         var existing = findById(id);
         parts.put(id, existing.withPrice(price));
@@ -178,7 +181,7 @@ public class MemoryPartDao implements PartDao {
                 || isBlank(part.partBrand())
                 || part.amountInStock() == null
                 || part.amountInStock() < 0
-                || (part.price() != null && (!Double.isFinite(part.price()) || part.price() < 0))) {
+                || (part.price() != null && (!Double.isFinite(part.price()) || part.price() < 0 || part.price() > MAX_PRICE))) {
             throw new BadRequestException("Part is missing required fields or has invalid numeric values");
         }
     }

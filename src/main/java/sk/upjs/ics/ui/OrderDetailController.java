@@ -19,6 +19,7 @@ import javafx.util.StringConverter;
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.Factory;
 import sk.upjs.ics.NotFoundException;
+import sk.upjs.ics.orders.MemoryOrderDao;
 import sk.upjs.ics.orders.Order;
 import sk.upjs.ics.parts.Part;
 import sk.upjs.ics.users.User;
@@ -107,6 +108,7 @@ public class OrderDetailController {
 
     private Order currentOrder;
     private boolean saved;
+    private String initialLaborText = "";
 
     // pracovna mapa suciastok (partId -> mnozstvo) pred ulozenim cez OrderService
     private final Map<Long, Integer> originalPartQuantities = new LinkedHashMap<>();
@@ -190,22 +192,7 @@ public class OrderDetailController {
 
     private void configureTechnicianComboBox() {
         var context = SessionContext.INSTANCE;
-        var userDao = Factory.INSTANCE.getUserDao();
-
-        var assignable = new ArrayList<User>();
-        assignable.add(null); // null = nepriradeny
-        for (var u : userDao.findByRole(User.Role.TECHNICIAN)) {
-            if (u.active()) {
-                assignable.add(u);
-            }
-        }
-        for (var u : userDao.findByRole(User.Role.ADMIN)) {
-            if (u.active()) {
-                assignable.add(u);
-            }
-        }
-
-        technicianComboBox.setItems(FXCollections.observableArrayList(assignable));
+        reloadAssignableTechnicians();
         technicianComboBox.setConverter(new StringConverter<>() {
             @Override
             public String toString(User user) {
@@ -221,6 +208,23 @@ public class OrderDetailController {
                 return null;
             }
         });
+    }
+
+    private void reloadAssignableTechnicians() {
+        var userDao = Factory.INSTANCE.getUserDao();
+        var assignable = new ArrayList<User>();
+        assignable.add(null); // null = nepriradeny
+        for (var u : userDao.findByRole(User.Role.TECHNICIAN)) {
+            if (u.active()) {
+                assignable.add(u);
+            }
+        }
+        for (var u : userDao.findByRole(User.Role.ADMIN)) {
+            if (u.active()) {
+                assignable.add(u);
+            }
+        }
+        technicianComboBox.setItems(FXCollections.observableArrayList(assignable));
     }
 
     private void configurePartsControls() {
@@ -299,6 +303,7 @@ public class OrderDetailController {
                 + " / " + formatDate(currentOrder.paymentDueDate()));
 
         statusComboBox.setValue(currentOrder.orderStatus());
+        reloadAssignableTechnicians();
         selectTechnicianInCombo(currentOrder.technicianId());
         notesArea.setText(currentOrder.technicianNotes() == null ? "" : currentOrder.technicianNotes());
 
@@ -314,8 +319,10 @@ public class OrderDetailController {
         double partsTotal = calculateWorkingPartsTotal();
         if (currentOrder.price() != null) {
             double labor = Math.max(0.0, currentOrder.price() - partsTotal);
-            laborCostField.setText(String.format(Locale.US, "%.2f", labor));
+            initialLaborText = String.format(Locale.US, "%.2f", labor);
+            laborCostField.setText(initialLaborText);
         } else {
+            initialLaborText = "";
             laborCostField.setText("");
         }
         updatePriceSummary();
@@ -467,15 +474,28 @@ public class OrderDetailController {
                     : currentOrder.technicianId();
             boolean techChanged = canAssignTechnician && !Objects.equals(newTechId, currentOrder.technicianId());
 
-            // pri zruseni zakazky (CANCELLED) najprv zmenime stav (vrati suciastky na sklad a vymaze cenu)
+            // pri zruseni zakazky (CANCELLED) ulozime pripadnu poznamku a zmenime stav (vrati suciastky na sklad a vymaze cenu)
             if (statusChanged && newStatus == Order.OrderStatus.CANCELLED) {
+                if (canEditTechnicalDetails) {
+                    String newNotes = notesArea.getText();
+                    String oldNotes = currentOrder.technicianNotes() == null ? "" : currentOrder.technicianNotes();
+                    if (!Objects.equals(newNotes, oldNotes)) {
+                        orderDao.writeTechnicianNotes(currentOrder.id(), newNotes);
+                        saved = true;
+                    }
+                }
                 currentOrder = orderService.updateStatus(currentOrder.id(), Order.OrderStatus.CANCELLED);
+                saved = true;
                 if (techChanged && newTechId == null) {
                     currentOrder = orderService.assignTechnician(currentOrder.id(), null);
                 }
             } else {
+                boolean partsChanged = canEditTechnicalDetails && !workingPartQuantities.equals(originalPartQuantities);
+                boolean laborChanged = canEditTechnicalDetails
+                        && !Objects.equals(laborCostField.getText().trim(), initialLaborText);
                 Double labor = canEditTechnicalDetails ? parseLaborCostOrNull() : null;
-                if (canEditTechnicalDetails && labor != null && (!Double.isFinite(labor) || labor < 0)) {
+                if ((partsChanged || laborChanged) && labor != null
+                        && (!Double.isFinite(labor) || labor < 0 || labor > MemoryOrderDao.MAX_PRICE)) {
                     showError(context.text("detail.invalidLabor"));
                     return;
                 }
@@ -484,11 +504,13 @@ public class OrderDetailController {
                 boolean statusUpdatedEarly = false;
                 if (techChanged && newTechId == null && statusChanged && newStatus == Order.OrderStatus.PENDING) {
                     currentOrder = orderService.updateStatus(currentOrder.id(), Order.OrderStatus.PENDING);
+                    saved = true;
                     statusUpdatedEarly = true;
                 }
 
                 if (techChanged) {
                     currentOrder = orderService.assignTechnician(currentOrder.id(), newTechId);
+                    saved = true;
                 }
 
                 if (canEditTechnicalDetails) {
@@ -496,23 +518,30 @@ public class OrderDetailController {
                     String oldNotes = currentOrder.technicianNotes() == null ? "" : currentOrder.technicianNotes();
                     if (!Objects.equals(newNotes, oldNotes)) {
                         orderDao.writeTechnicianNotes(currentOrder.id(), newNotes);
+                        saved = true;
                     }
 
-                    boolean partsChanged = !workingPartQuantities.equals(originalPartQuantities);
                     if (partsChanged) {
                         currentOrder = orderService.updateOrderParts(currentOrder.id(), workingPartQuantities);
+                        saved = true;
                     }
 
-                    if (labor != null) {
-                        currentOrder = orderService.setPriceWithLabor(currentOrder.id(), labor);
-                    } else if (partsChanged) {
-                        // ak technik upravil suciastky a nechal cenu prace prazdnu, prepocitame cenu s pracou 0 EUR
-                        currentOrder = orderService.setPriceWithLabor(currentOrder.id(), 0.0);
+                    // cenu prepocitame len vtedy, ak sa realne zmenili suciastky alebo cena prace (nie pri beznej poznamke)
+                    if (partsChanged || laborChanged) {
+                        if (labor != null) {
+                            currentOrder = orderService.setPriceWithLabor(currentOrder.id(), labor);
+                            saved = true;
+                        } else if (partsChanged) {
+                            // ak technik upravil suciastky a nechal cenu prace prazdnu, prepocitame cenu s pracou 0 EUR
+                            currentOrder = orderService.setPriceWithLabor(currentOrder.id(), 0.0);
+                            saved = true;
+                        }
                     }
                 }
 
                 if (statusChanged && !statusUpdatedEarly) {
                     currentOrder = orderService.updateStatus(currentOrder.id(), newStatus);
+                    saved = true;
                 }
             }
 
