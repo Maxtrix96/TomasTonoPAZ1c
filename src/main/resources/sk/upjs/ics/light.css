@@ -324,6 +324,12 @@
     -fx-text-fill: #1f1b18;
 }
 
+.table-cell.inactive-tech-cell,
+.table-row-cell:selected .table-cell.inactive-tech-cell {
+    -fx-text-fill: #c81e1e;
+    -fx-font-weight: bold;
+}
+
 /* ScrollBar vo svetlom rezime */
 .scroll-pane, .scroll-pane > .viewport {
     -fx-background-color: #f7f5f2;

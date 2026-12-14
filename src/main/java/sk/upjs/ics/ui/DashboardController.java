@@ -161,8 +161,25 @@ public class DashboardController {
         deviceColumn.setCellValueFactory(cell -> new SimpleStringProperty(formatDevice(cell.getValue().deviceId())));
         customerColumn.setCellValueFactory(cell -> new SimpleStringProperty(formatUser(cell.getValue().customerId(), "-")));
         technicianColumn.setCellValueFactory(cell -> new SimpleStringProperty(
-                formatUser(cell.getValue().technicianId(), context.text("dashboard.unassigned"))
+                formatTechnician(cell.getValue().technicianId(), context.text("dashboard.unassigned"))
         ));
+        technicianColumn.setCellFactory(col -> new TableCell<>() {
+            @Override
+            protected void updateItem(String text, boolean empty) {
+                super.updateItem(text, empty);
+                getStyleClass().remove("inactive-tech-cell");
+                if (empty || text == null) {
+                    setText(null);
+                } else {
+                    setText(text);
+                    var row = getTableRow();
+                    var order = row == null ? null : row.getItem();
+                    if (isOpenOrderWithInactiveTechnician(order)) {
+                        getStyleClass().add("inactive-tech-cell");
+                    }
+                }
+            }
+        });
         serviceColumn.setCellValueFactory(cell -> new SimpleStringProperty(
                 context.translateServiceType(cell.getValue().typeOfService())
         ));
@@ -363,6 +380,31 @@ public class DashboardController {
         }
         var user = usersById.get(userId);
         return user == null ? "#" + userId : user.fullName();
+    }
+
+    private String formatTechnician(Long userId, String fallback) {
+        if (userId == null) {
+            return fallback;
+        }
+        var user = usersById.get(userId);
+        if (user == null) {
+            return "#" + userId;
+        }
+        return user.active()
+                ? user.fullName()
+                : user.fullName() + " (" + SessionContext.INSTANCE.text("detail.inactiveTag") + ")";
+    }
+
+    private boolean isOpenOrderWithInactiveTechnician(Order order) {
+        if (order == null || order.technicianId() == null) {
+            return false;
+        }
+        if (order.orderStatus() == Order.OrderStatus.CANCELLED
+                || order.orderStatus() == Order.OrderStatus.COMPLETED) {
+            return false;
+        }
+        var tech = usersById.get(order.technicianId());
+        return tech != null && !tech.active();
     }
 
     private static void setVisibleAndManaged(javafx.scene.Node node, boolean visible) {

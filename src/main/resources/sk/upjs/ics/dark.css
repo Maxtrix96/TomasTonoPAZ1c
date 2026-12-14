@@ -312,6 +312,12 @@
     -fx-text-fill: #ffffff;
 }
 
+.table-cell.inactive-tech-cell,
+.table-row-cell:selected .table-cell.inactive-tech-cell {
+    -fx-text-fill: #f87171;
+    -fx-font-weight: bold;
+}
+
 .table-cell {
     -fx-text-fill: #f5f1ec;
 }
