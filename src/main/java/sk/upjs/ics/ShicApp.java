@@ -1,5 +1,6 @@
 package sk.upjs.ics;
 
+import com.zaxxer.hikari.pool.HikariPool;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -9,22 +10,31 @@ import javafx.scene.control.Alert;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import sk.upjs.ics.ui.SessionContext;
 
 import java.io.IOException;
+import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Hlavna vstupna trieda JavaFX aplikacie SHIC.
- * Pri starte spusti DemoDataSeeder (len ak je DB prazdna) a nastavi jazyk + temu.
+ * Pri starte spusti DemoDataSeeder (len ak je DB prazdna), nastavi jazyk + temu
+ * a zaregistruje globalny handler pre vypadok databazy za behu aplikacie.
  */
 public class ShicApp extends Application {
 
     private static final Logger logger = LoggerFactory.getLogger(ShicApp.class);
+    private static final AtomicBoolean errorAlertOpen = new AtomicBoolean(false);
     private static Stage primaryStage;
 
     @Override
     public void start(Stage stage) throws Exception {
         primaryStage = stage;
+
+        // globalny zachytavac neocekavanych vynimiek na JavaFX vlakne (najma vypadok DB za behu)
+        Thread.currentThread().setUncaughtExceptionHandler((thread, throwable) ->
+                handleUncaughtUiException(throwable));
 
         // pri prvom spusteni nad prazdnou DB vytvori 4 demo ucty a ukazkove zakazky
         try {
@@ -45,6 +55,57 @@ public class ShicApp extends Application {
         stage.setMinHeight(580);
         loadMainLayout("tracking");
         stage.show();
+    }
+
+    private static void handleUncaughtUiException(Throwable throwable) {
+        boolean dbError = isDatabaseError(throwable);
+        if (dbError) {
+            logger.error("Database connection lost during runtime", throwable);
+        } else {
+            logger.error("Unhandled UI exception", throwable);
+        }
+
+        if (!errorAlertOpen.compareAndSet(false, true)) {
+            return;
+        }
+        Platform.runLater(() -> {
+            try {
+                var context = SessionContext.INSTANCE;
+                var alert = new Alert(Alert.AlertType.ERROR);
+                if (dbError) {
+                    alert.setTitle(context.text("error.db.title"));
+                    alert.setHeaderText(context.text("error.db.lostHeader"));
+                    alert.setContentText(context.text("error.db.lostBody"));
+                } else {
+                    alert.setTitle(context.text("app.title"));
+                    alert.setHeaderText(context.text("error.generic"));
+                    alert.setContentText(throwable == null || throwable.getMessage() == null
+                            ? ""
+                            : throwable.getMessage());
+                }
+                if (primaryStage != null && primaryStage.isShowing()) {
+                    context.applyTheme(alert);
+                }
+                alert.showAndWait();
+            } finally {
+                errorAlertOpen.set(false);
+            }
+        });
+    }
+
+    private static boolean isDatabaseError(Throwable throwable) {
+        Throwable current = throwable;
+        int depth = 0;
+        while (current != null && depth < 15) {
+            if (current instanceof DataAccessException
+                    || current instanceof SQLException
+                    || current instanceof HikariPool.PoolInitializationException) {
+                return true;
+            }
+            current = current.getCause();
+            depth++;
+        }
+        return false;
     }
 
     /**

@@ -94,7 +94,7 @@ Zlaté pravidlo z prednášky: **do logov NIKDY nepatria osobné údaje (PII) an
 
 | Súbor | Úroveň | Čo presne loguje |
 |---|---|---|
-| **`ShicApp.java`** | `ERROR` | Zlyhanie pripojenia k PostgreSQL pri štarte aplikácie (spolu s `Alert`om pre používateľa). |
+| **`ShicApp.java`** | `ERROR` | Zlyhanie pripojenia k PostgreSQL pri štarte aj výpadok databázy za behu aplikácie (globálny `UncaughtExceptionHandler` + `Alert`). |
 | **`DemoDataSeeder.java`** | `INFO`, `ERROR` | Po vložení demo dát vypíše 3 vygenerované demo `trackingCode`; pri chybe zaloguje `ERROR`. |
 | **`DefaultUserService.java`** | `INFO`, `WARN` | `INFO`: registrácia (`id={}`), vytvorenie walk-in (`id={}`), úspešné prihlásenie (`id={}`), zmena hesla (`id={}`). `WARN`: neúspešné prihlásenie (neznámy účet / neaktívny alebo walk-in účet / zlé heslo), zlyhaná zmena hesla. |
 | **`DefaultOrderService.java`** | `INFO` | Vytvorenie zákazky (`id`, `code`, `customerId`), priradenie technika (`technicianId`, `orderId`), zmena stavu (`old -> new`), zmena počtu súčiastok (`orderId`, `count`). |

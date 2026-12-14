@@ -9,7 +9,7 @@ Tento prehľad slúži ako rýchla mapa na obhajobu: **čo ktorý kontrolér rob
 ### `ShicApp.java` (`sk.upjs.ics`)
 * **Úloha:** Vstupný bod JavaFX aplikácie (`extends Application`).
 * **Čo robí:**
-  * `start(Stage)`: zavolá `DemoDataSeeder.seedIfEmpty()`. Ak sa nepodarí pripojiť k PostgreSQL (napr. nebeží Docker), zachytí výnimku, zaloguje ju a zobrazí lokalizovaný JavaFX `Alert` namiesto tichého pádu. Nastaví `minWidth=860, minHeight=580` a načíta `tracking`.
+  * `start(Stage)`: zaregistruje globálny `UncaughtExceptionHandler` na JavaFX vlákne (`handleUncaughtUiException` – ak počas behu aplikácie spadne Docker/PostgreSQL, zachytí `DataAccessException`/`SQLException`, zaloguje chybu a zobrazí lokalizovaný `Alert` namiesto tichého pádu; po reštarte Dockera aplikácia pokračuje ďalej). Potom zavolá `DemoDataSeeder.seedIfEmpty()`. Ak sa nepodarí pripojiť k PostgreSQL už pri štarte, zobrazí lokalizovaný JavaFX `Alert`. Nastaví `minWidth=860, minHeight=580` a načíta `tracking`.
   * `loadMainLayout(String initialView)`: načíta `ShicApp.fxml` s aktuálnym `ResourceBundle` zo `SessionContext` a aplikuje CSS tému — **takto funguje zmena jazyka bez reštartu celej aplikácie** (vymení sa `scene.setRoot(rootPane)`).
   * `stop()`: zavolá `Factory.INSTANCE.closeDataSource()`, čím korektne zatvorí `HikariCP` connection pool.
 

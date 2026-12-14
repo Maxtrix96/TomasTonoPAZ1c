@@ -77,6 +77,9 @@ public enum Factory {
         config.setUsername(System.getProperty("DB_USER", "shic"));
         config.setPassword(System.getProperty("DB_PASSWORD", "shic"));
         config.setMaximumPoolSize(10);
+        // kratsi timeout (3s namiesto 30s), aby pri vypadku DB za behu aplikacia nezamrzla na pol minuty
+        config.setConnectionTimeout(3000);
+        config.setValidationTimeout(2000);
         config.setPoolName("ShicHikariPool");
 
         this.dataSource = new HikariDataSource(config);
