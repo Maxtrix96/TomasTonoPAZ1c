@@ -232,6 +232,7 @@ public class UsersController {
 
             var stage = new Stage();
             stage.initOwner(ShicApp.getPrimaryStage());
+            ShicApp.applyAppIcon(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(context.text("users.createTitle"));
             stage.setMinWidth(480);
@@ -276,6 +277,7 @@ public class UsersController {
 
             var stage = new Stage();
             stage.initOwner(ShicApp.getPrimaryStage());
+            ShicApp.applyAppIcon(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(context.text("users.editTitle"));
             stage.setMinWidth(460);

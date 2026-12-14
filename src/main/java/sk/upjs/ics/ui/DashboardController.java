@@ -329,6 +329,7 @@ public class DashboardController {
 
             var stage = new Stage();
             stage.initOwner(ShicApp.getPrimaryStage());
+            ShicApp.applyAppIcon(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(context.text("detail.title") + " - " + order.trackingCode());
             stage.setMinWidth(860);

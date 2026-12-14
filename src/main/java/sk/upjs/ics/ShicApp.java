@@ -7,6 +7,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,12 +26,15 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class ShicApp extends Application {
 
     private static final Logger logger = LoggerFactory.getLogger(ShicApp.class);
+    private static final String APP_ICON_PATH = "/sk/upjs/ics/shic-icon.png";
     private static final AtomicBoolean errorAlertOpen = new AtomicBoolean(false);
     private static Stage primaryStage;
+    private static Image appIcon;
 
     @Override
     public void start(Stage stage) throws Exception {
         primaryStage = stage;
+        applyAppIcon(stage);
 
         // globalny zachytavac neocekavanych vynimiek na JavaFX vlakne (najma vypadok DB za behu)
         Thread.currentThread().setUncaughtExceptionHandler((thread, throwable) ->
@@ -134,6 +138,24 @@ public class ShicApp extends Application {
 
     public static Stage getPrimaryStage() {
         return primaryStage;
+    }
+
+    /**
+     * Nastavi ikonu aplikacie SHIC do zahlavia okna (hlavneho aj modalnych okien).
+     */
+    public static void applyAppIcon(Stage stage) {
+        if (stage == null) {
+            return;
+        }
+        if (appIcon == null) {
+            var stream = ShicApp.class.getResourceAsStream(APP_ICON_PATH);
+            if (stream != null) {
+                appIcon = new Image(stream);
+            }
+        }
+        if (appIcon != null) {
+            stage.getIcons().setAll(appIcon);
+        }
     }
 
     @Override

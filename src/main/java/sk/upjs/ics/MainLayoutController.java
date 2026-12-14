@@ -260,6 +260,7 @@ public class MainLayoutController {
 
             var stage = new Stage();
             stage.initOwner(ShicApp.getPrimaryStage());
+            ShicApp.applyAppIcon(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(context.text("login.title"));
             stage.setResizable(false);
@@ -290,6 +291,7 @@ public class MainLayoutController {
 
             var stage = new Stage();
             stage.initOwner(ShicApp.getPrimaryStage());
+            ShicApp.applyAppIcon(stage);
             stage.initModality(Modality.APPLICATION_MODAL);
             stage.setTitle(context.text("register.title"));
             stage.setMinWidth(460);

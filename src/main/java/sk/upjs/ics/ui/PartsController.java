@@ -10,12 +10,12 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
-import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import sk.upjs.ics.BadRequestException;
 import sk.upjs.ics.Factory;
@@ -53,7 +53,7 @@ public class PartsController {
     private TableColumn<Part, Integer> stockColumn;
 
     @FXML
-    private VBox editorPanel;
+    private ScrollPane editorPanel;
     @FXML
     private Label formTitleLabel;
     @FXML
